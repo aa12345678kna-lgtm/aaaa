@@ -1,20 +1,195 @@
-import { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output } from 'mediabunny';
+const fileInput = document.querySelector('#video-file');
+if (fileInput) {
+  const dropzone = document.querySelector('#dropzone');
+  const infoBox = document.querySelector('#file-info');
+  const nameLabel = document.querySelector('#file-name');
+  const sizeLabel = document.querySelector('#file-size');
+  const metadata = document.querySelector('#metadata');
+  const preview = document.querySelector('#preview');
+  const prepareButton = document.querySelector('#prepare');
+  const cancelButton = document.querySelector('#cancel');
+  const resetButton = document.querySelector('#reset');
+  const status = document.querySelector('#status');
+  const resultBox = document.querySelector('#result');
+  const downloadLink = document.querySelector('#download');
+  const progressBar = document.querySelector('#progress');
+  const stagePick = document.querySelector('#stage-pick');
+  const stagePrepare = document.querySelector('#stage-prepare');
+  const stageSave = document.querySelector('#stage-save');
+  const MAX_FILE_SIZE = 350 * 1024 * 1024;
+  let selectedFile = null;
+  let previewUrl = null;
+  let outputUrl = null;
+  let activeConversion = null;
+  let isWorking = false;
 
-(() => {
-  const inputEl=document.querySelector('#video-file'); if(!inputEl)return;
-  const dropzone=document.querySelector('#dropzone'), info=document.querySelector('#file-info'), nameEl=document.querySelector('#file-name'), metadata=document.querySelector('#metadata'), preview=document.querySelector('#preview'), prepare=document.querySelector('#prepare'), cancel=document.querySelector('#cancel'), reset=document.querySelector('#reset'), status=document.querySelector('#status'), result=document.querySelector('#result'), download=document.querySelector('#download'), progress=document.querySelector('#progress');
-  let file=null,url=null,outputUrl=null,conversion=null,working=false;
-  const fmtBytes=n=>{if(!Number.isFinite(n))return'غير متاح';const u=['بايت','KB','MB','GB'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++;}return`${new Intl.NumberFormat('ar',{maximumFractionDigits:1}).format(n)} ${u[i]}`;};
-  const message=(text,kind='')=>{status.textContent=text;status.className=`status${kind?` ${kind}`:''}`;};
-  const addRow=(label,value)=>{const d=document.createElement('div');d.className='info-item';const s=document.createElement('span');s.textContent=`${label}: `;const b=document.createElement('strong');b.textContent=value;d.append(s,b);metadata.append(d);};
-  const release=()=>{if(url)URL.revokeObjectURL(url);url=null;if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=null;};
-  const busy=v=>{working=v;prepare.disabled=v||!file;cancel.hidden=!v;reset.disabled=v;inputEl.disabled=v;};
-  async function select(f){if(!f)return;if(!f.type.startsWith('video/')&&!/\.(mp4|mov|m4v|webm|mkv|3gp)$/i.test(f.name)){message('اختر ملف فيديو بصيغة معروفة مثل MP4 أو MOV.','error');return;}if(f.size>350*1024*1024){message('حجم الملف يتجاوز 350 ميجابايت. اختر مقطعاً أصغر لتجنّب نفاد ذاكرة الهاتف.','error');return;}release();file=f;url=URL.createObjectURL(f);nameEl.textContent=f.name;metadata.replaceChildren();addRow('الحجم',fmtBytes(f.size));addRow('نوع الملف',f.type||'غير متاح');info.hidden=false;preview.hidden=false;preview.src=url;preview.load();prepare.disabled=false;reset.disabled=false;result.hidden=true;message('تم اختيار الملف. افحص بياناته أو جهّز نسخة MP4 محلياً إذا كانت مساراته قابلة للنسخ دون إعادة ترميز.');}
-  inputEl.addEventListener('change',()=>select(inputEl.files?.[0]));for(const ev of ['dragenter','dragover'])dropzone.addEventListener(ev,e=>{e.preventDefault();dropzone.classList.add('dragging');});for(const ev of ['dragleave','drop'])dropzone.addEventListener(ev,e=>{e.preventDefault();dropzone.classList.remove('dragging');});dropzone.addEventListener('drop',e=>select(e.dataTransfer?.files?.[0]));
-  preview.addEventListener('loadedmetadata',()=>{metadata.querySelectorAll('[data-dynamic]').forEach(x=>x.remove());if(!file)return;addRow('المدة',Number.isFinite(preview.duration)?`${preview.duration.toFixed(2)} ثانية`:'غير متاح');addRow('الأبعاد',preview.videoWidth&&preview.videoHeight?`${preview.videoWidth} × ${preview.videoHeight}`:'غير متاح');addRow('نسبة الأبعاد',preview.videoWidth&&preview.videoHeight?`${(preview.videoWidth/preview.videoHeight).toFixed(3)}:1`:'غير متاح');});
-  prepare.addEventListener('click',async()=>{if(!file||working)return;result.hidden=true;progress.hidden=false;progress.value=0;busy(true);message('جارٍ فحص المسارات محلياً… لا يتم رفع الملف.');let input=null;try{input=new Input({source:new BlobSource(file),formats:ALL_FORMATS});const videoTrack=await input.getPrimaryVideoTrack();if(!videoTrack)throw new Error('لم يُعثر على مسار فيديو قابل للقراءة.');const audioTrack=await input.getPrimaryAudioTrack();const target=new BufferTarget();const output=new Output({format:new Mp4OutputFormat(),target});conversion=await Conversion.init({input,output,tracks:'primary',video:{codec:'avc',forceTranscode:false},audio:audioTrack?{codec:'aac',forceTranscode:false}:undefined,copy:{mode:'forced'},showWarnings:false});if(!conversion.isValid||conversion.discardedTracks.length){const dropped=conversion.discardedTracks.map(t=>`${t.track.type}: ${t.reason}`).join('، ');throw new Error(`تعذر تجهيز MP4 مع الحفاظ على المسارات دون ترميز. ${dropped}`);}conversion.onProgress=(p)=>{progress.value=Math.max(0,Math.min(1,p));message(`جارٍ نسخ المسارات كما هي إلى حاوية MP4… ${Math.round(p*100)}٪`);};await conversion.execute();if(!target.buffer?.byteLength)throw new Error('لم ينتج محرك المعالجة ملفاً صالحاً للتنزيل.');outputUrl=URL.createObjectURL(new Blob([target.buffer],{type:'video/mp4'}));download.href=outputUrl;download.download=`${file.name.replace(/\.[^.]+$/,'')}-wudooh.mp4`;result.hidden=false;message('اكتمل تجهيز ملف MP4. نُسخت المسارات دون إعادة ترميز عندما سمح المحرك، ولم تُرسل إلى خادم.','success');}catch(e){message(e?.name==='ConversionCanceledError'?'أُلغي التجهيز. الملف الأصلي لم يتغير.':`لم يجهز الملف: ${e?.message||'صيغة غير مدعومة'}. لا تغيّر الملف الأصلي، ويمكنك تنزيله دون تعديل.`,e?.name==='ConversionCanceledError'?'':'error');}finally{if(input)await input.dispose().catch(()=>{});conversion=null;progress.hidden=true;busy(false);}}
-  );
-  cancel.addEventListener('click',async()=>{if(conversion){await conversion.cancel();message('جارٍ إيقاف التجهيز…','');}});
-  reset.addEventListener('click',async()=>{if(working&&conversion)await conversion.cancel();release();file=null;inputEl.value='';info.hidden=true;preview.removeAttribute('src');preview.load();preview.hidden=true;metadata.replaceChildren();result.hidden=true;prepare.disabled=true;reset.disabled=true;cancel.hidden=true;progress.hidden=true;message('اختر ملف فيديو للبدء. الاستوديو مجاني ومتاح مباشرة دون حساب.');});
-  window.addEventListener('pagehide',release);
-})();
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes)) return 'غير متاح';
+    const units = ['بايت', 'KB', 'MB', 'GB'];
+    let value = bytes;
+    let unitIndex = 0;
+    while (value >= 1024 && unitIndex < units.length - 1) { value /= 1024; unitIndex += 1; }
+    return `${new Intl.NumberFormat('ar', { maximumFractionDigits: 1 }).format(value)} ${units[unitIndex]}`;
+  }
+  function setStatus(message, kind = '') { status.textContent = message; status.className = `status${kind ? ` ${kind}` : ''}`; }
+  function setStage(activeStage) {
+    const stages = [stagePick, stagePrepare, stageSave];
+    const activeIndex = stages.indexOf(activeStage);
+    stages.forEach((stage, index) => {
+      stage.classList.toggle('active', index === activeIndex);
+      stage.classList.toggle('done', activeIndex > index);
+      if (index === activeIndex) stage.setAttribute('aria-current', 'step');
+      else stage.removeAttribute('aria-current');
+    });
+  }
+  function addMetadata(label, value) {
+    const item = document.createElement('div');
+    item.className = 'metadata-item';
+    const strong = document.createElement('strong');
+    strong.textContent = value;
+    item.append(document.createTextNode(`${label}: `), strong);
+    metadata.append(item);
+  }
+  function releaseUrls() {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (outputUrl) URL.revokeObjectURL(outputUrl);
+    previewUrl = null;
+    outputUrl = null;
+  }
+  function clearOutput() {
+    if (outputUrl) URL.revokeObjectURL(outputUrl);
+    outputUrl = null;
+    resultBox.hidden = true;
+    progressBar.hidden = true;
+    progressBar.value = 0;
+  }
+  function setBusy(busy) {
+    isWorking = busy;
+    prepareButton.disabled = busy || !selectedFile;
+    cancelButton.hidden = !busy;
+    resetButton.hidden = busy || !selectedFile;
+    fileInput.disabled = busy;
+  }
+  function validateFile(file) {
+    if (!file) return 'تعذر قراءة الملف. اختر فيديو آخر.';
+    if (!file.type.startsWith('video/') && !/\.(mp4|mov|m4v|3gp|webm|mkv)$/i.test(file.name)) return 'اختر ملف فيديو بصيغة معروفة مثل MP4 أو MOV.';
+    if (!file.size) return 'الملف فارغ، اختر فيديو آخر.';
+    if (file.size > MAX_FILE_SIZE) return 'حجم الملف يتجاوز 350 ميجابايت. اختر مقطعاً أصغر لتجنب نفاد ذاكرة الهاتف.';
+    return '';
+  }
+  function selectFile(file) {
+    if (!file) return;
+    const error = validateFile(file);
+    if (error) { setStatus(error, 'error'); return; }
+    releaseUrls();
+    clearOutput();
+    selectedFile = file;
+    previewUrl = URL.createObjectURL(file);
+    nameLabel.textContent = file.name;
+    sizeLabel.textContent = formatBytes(file.size);
+    metadata.replaceChildren();
+    addMetadata('النوع', file.type || 'غير متاح');
+    addMetadata('الحجم', formatBytes(file.size));
+    infoBox.hidden = false;
+    preview.hidden = false;
+    preview.src = previewUrl;
+    preview.load();
+    prepareButton.disabled = false;
+    resetButton.hidden = false;
+    setStage(stagePick);
+    setStatus('تم اختيار الملف. راجع المعاينة ثم جهّزه إذا كانت مساراته قابلة للنسخ دون إعادة ترميز.');
+  }
+
+  fileInput.addEventListener('change', () => selectFile(fileInput.files?.[0]));
+  preview.addEventListener('loadedmetadata', () => {
+    if (!selectedFile) return;
+    metadata.querySelectorAll('[data-video-metadata]').forEach((item) => item.remove());
+    const values = [
+      ['المدة', Number.isFinite(preview.duration) ? `${preview.duration.toFixed(2)} ثانية` : 'غير متاح'],
+      ['الأبعاد', preview.videoWidth && preview.videoHeight ? `${preview.videoWidth} × ${preview.videoHeight}` : 'غير متاح'],
+      ['نسبة الأبعاد', preview.videoWidth && preview.videoHeight ? `${(preview.videoWidth / preview.videoHeight).toFixed(3)}:1` : 'غير متاح'],
+    ];
+    values.forEach(([label, value]) => { addMetadata(label, value); metadata.lastElementChild.dataset.videoMetadata = 'true'; });
+  });
+  for (const eventName of ['dragenter', 'dragover']) {
+    dropzone.addEventListener(eventName, (event) => { event.preventDefault(); dropzone.classList.add('dragging'); });
+  }
+  for (const eventName of ['dragleave', 'drop']) {
+    dropzone.addEventListener(eventName, (event) => { event.preventDefault(); dropzone.classList.remove('dragging'); });
+  }
+  dropzone.addEventListener('drop', (event) => selectFile(event.dataTransfer?.files?.[0]));
+
+  prepareButton.addEventListener('click', async () => {
+    if (!selectedFile || isWorking) return;
+    clearOutput();
+    setBusy(true);
+    setStage(stagePrepare);
+    progressBar.hidden = false;
+    setStatus('جارٍ فحص المسارات داخل متصفحك. لا يتم رفع الملف.');
+    let input;
+    try {
+      const { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output } = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/mediabunny@1.59.0/+esm');
+      input = new Input({ source: new BlobSource(selectedFile), formats: ALL_FORMATS });
+      const videoTrack = await input.getPrimaryVideoTrack();
+      if (!videoTrack) throw new Error('لم يُعثر على مسار فيديو يمكن قراءته.');
+      const audioTrack = await input.getPrimaryAudioTrack();
+      const target = new BufferTarget();
+      const output = new Output({ format: new Mp4OutputFormat(), target });
+      const conversion = await Conversion.init({
+        input, output, tracks: 'primary',
+        video: { codec: 'avc', forceTranscode: false },
+        audio: audioTrack ? { codec: 'aac', forceTranscode: false } : undefined,
+        copy: { mode: 'forced' }, showWarnings: false,
+      });
+      activeConversion = conversion;
+      if (!conversion.isValid || conversion.discardedTracks.length) {
+        const reasons = conversion.discardedTracks.map((track) => `${track.track.type}: ${track.reason}`).join('، ');
+        throw new Error(`تعذر نسخ المسارات إلى MP4 دون إعادة ترميز. ${reasons}`);
+      }
+      conversion.onProgress = (value) => {
+        progressBar.value = Math.max(0, Math.min(1, value));
+        setStatus(`جارٍ نسخ المسارات كما هي إلى حاوية MP4… ${Math.round(value * 100)}٪`);
+      };
+      await conversion.execute();
+      if (!target.buffer?.byteLength) throw new Error('لم ينتج محرك المعالجة ملفاً صالحاً للتنزيل.');
+      outputUrl = URL.createObjectURL(new Blob([target.buffer], { type: 'video/mp4' }));
+      downloadLink.href = outputUrl;
+      downloadLink.download = `${selectedFile.name.replace(/\.[^.]+$/, '')}-wudooh.mp4`;
+      resultBox.hidden = false;
+      setStage(stageSave);
+      setStatus('اكتمل تجهيز ملف MP4. نُسخت المسارات القابلة للنسخ محلياً دون إعادة ترميز.', 'success');
+    } catch (error) {
+      const canceled = error?.name === 'ConversionCanceledError';
+      setStage(stagePick);
+      setStatus(canceled ? 'أُلغي التجهيز. الملف الأصلي لم يتغير.' : `لم يجهز الملف: ${error?.message || 'صيغة غير مدعومة'} لا تغيّر الملف الأصلي.`, canceled ? '' : 'error');
+    } finally {
+      if (input) await input.dispose().catch(() => {});
+      activeConversion = null;
+      progressBar.hidden = true;
+      setBusy(false);
+    }
+  });
+  cancelButton.addEventListener('click', async () => {
+    if (!activeConversion) return;
+    cancelButton.disabled = true;
+    setStatus('جارٍ إيقاف التجهيز…');
+    try { await activeConversion.cancel(); }
+    finally { cancelButton.disabled = false; }
+  });
+  resetButton.addEventListener('click', () => {
+    if (isWorking) return;
+    releaseUrls();
+    selectedFile = null;
+    fileInput.value = '';
+    infoBox.hidden = true;
+    preview.removeAttribute('src');
+    preview.load();
+    preview.hidden = true;
+    metadata.replaceChildren();
+    clearOutput();
+    setBusy(false);
+    setStage(stagePick);
+    setStatus('اختر الملف الأصلي للبدء. وضوح مجاني بالكامل والفيديو يبقى على جهازك.');
+  });
+  window.addEventListener('pagehide', releaseUrls, { once: true });
+}
