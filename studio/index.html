@@ -10,7 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/site.css">
-  <script type="importmap">{"imports":{"mediabunny":"https://cdn.jsdelivr.net/npm/mediabunny@1.59.0/+esm"}}</script>
+
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 </head>
 <body>
   <header class="site-header wrap">
@@ -18,7 +19,7 @@
     <nav class="site-nav" aria-label="التنقل الرئيسي"><a href="../studio/" aria-current="page">الاستوديو</a><a href="../guide/">الدليل</a></nav>
   </header>
   <main class="wrap studio-main">
-    <section class="page-heading"><h1>جهّز مقطعك للرفع</h1><p>اختر فيديو الكاميرا الأصلي؛ يحاول وضوح نسخ المسارات المتوافقة، وقد يعيد ترميز غير المتوافق محلياً إذا دعم المتصفح ذلك.</p></section>
+    <section class="page-heading"><h1>جهّز مقطعك للرفع</h1><p>اختر فيديو الكاميرا الأصلي. يستخدم وضوح FFmpeg WASM وMediabunny لفحصه وتجهيزه داخل متصفحك؛ ينسخ الصورة المتوافقة دون إعادة ضغط ويحوّل الصوت إلى AAC عند الحاجة.</p></section>
     <p class="studio-tip">على الآيفون اختر الفيديو من «الملفات». إذا كان في الصور: مشاركة ثم «حفظ في الملفات». <a href="../guide/#pick">الشرح بالدليل</a></p>
     <section class="studio-card" aria-label="تجهيز الفيديو محلياً">
       <ol class="stagebar" aria-label="مراحل التجهيز"><li class="stage active" id="stage-pick" aria-current="step">اختيار</li><li class="stage" id="stage-prepare">تجهيز</li><li class="stage" id="stage-save">حفظ</li></ol>
@@ -27,13 +28,13 @@
       <div class="studio-actions"><button class="button primary full-button" id="prepare" type="button" disabled>جهّز الملف</button><button class="button ghost" id="cancel" type="button" hidden>إلغاء التجهيز</button><button class="button ghost" id="reset" type="button" hidden>ابدأ من جديد</button></div>
       <progress id="progress" max="1" value="0" hidden aria-label="تقدم تجهيز الفيديو"></progress>
       <p class="status" id="status" role="status" aria-live="polite">اختر الملف الأصلي للبدء. وضوح مجاني بالكامل، والفيديو يبقى على جهازك.</p>
-      <div class="result-box" id="result" hidden><strong>تم تجهيز الملف</strong><p>أُنشئ MP4 محلياً بالنسخ أو بإعادة الترميز عند الحاجة. هذا لا يضمن طريقة عرض TikTok للفيديو.</p><a class="button ghost download-button" id="download" download>احفظ الملف الجاهز</a></div>
-      <details class="format-help"><summary>أي فيديو يناسب؟</summary><ul><li>الأفضل ملف MP4 أو MOV أصلي من كاميرا الجوال.</li><li>يحاول وضوح نسخ H.264 مع AAC دون إعادة ترميز. إن تعذر النسخ، يحاول إعادة الترميز إلى MP4 محلياً إذا دعم المتصفح فك وترميز المسارات.</li><li>بعض صيغ HEVC أو الملفات الكبيرة قد لا تدعمها أجهزة أو متصفحات معينة؛ عندها تظهر رسالة واضحة ولا ينتج تنزيل نجاح وهمي.</li><li>الحد الأعلى للحجم 350 ميجابايت لحماية ذاكرة الهاتف؛ وإعادة الترميز قد تستخدم وقتاً وطاقة إضافيين.</li></ul></details>
+      <div class="result-box" id="result" hidden><strong>تم تجهيز الملف</strong><p>التحويل محلي داخل المتصفح. تنزيل المحرك لأول مرة يقارب 31 ميغابايت؛ ملف الفيديو لا يُرسل إلى خادم. هذا لا يضمن طريقة عرض TikTok للفيديو.</p><a class="button ghost download-button" id="download" download>احفظ الملف الجاهز</a></div>
+      <details class="format-help"><summary>أي فيديو يناسب؟</summary><ul><li>الأفضل ملف MP4 أو MOV أصلي من كاميرا الجوال.</li><li>المسار العادي يستخدم FFmpeg WASM لنسخ فيديو H.264 أو HEVC كما هو، وتحويل الصوت إلى AAC ستيريو 48 كيلوهرتز، ثم يطبع حاوية MP4/MOV ويفحص الناتج عبر Mediabunny.</li><li>ملفات iPhone HEVC المؤهلة تستخدم مساراً مباشراً لترتيب الحاوية مع إبقاء صورة الفيديو دون إعادة ترميز. المدعوم H.264 أو HEVC مع AAC، حتى 4K و60 إطاراً/ثانية؛ الصيغ الأخرى تُرفض لتجنب ضغط الصورة.</li><li>الحد الأعلى 350 ميغابايت، لكن المعالجة تحتاج ذاكرة وطاقة محليتين. المسار المباشر يبقي بيانات الصوت؛ أما المسار العام فيحوّل الصوت إلى AAC. ملفات المحرك والفاحص فقط تُنزّل من jsDelivr، مع unpkg احتياطياً وبصمة SHA-256؛ الفيديو لا يُرفع.</li></ul></details>
     </section>
-    <p class="privacy-caption">المعالجة كلها داخل متصفحك، والفيديو ما يُرسل لأي خادم. TikTok يعالج المقطع بعد الرفع، وما نقدر نضمن الجودة اللي يعرضها.</p>
+    <p class="privacy-caption">المعالجة كلها داخل متصفحك، والفيديو ما يُرسل لأي خادم. ينزّل المحرك مرةً أولى (نحو 31 ميغابايت). TikTok يعالج المقطع بعد الرفع، وما نقدر نضمن الجودة اللي يعرضها.</p>
     <p class="studio-links"><a href="../">الرئيسية</a><a href="../guide/">الدليل</a><a href="../notice/">الخصوصية والتراخيص</a></p>
   </main>
   <footer class="site-footer wrap"><a class="brand" href="../" aria-label="وضوح، الصفحة الرئيسية"><span class="brand-symbol" aria-hidden="true">و</span><span class="brand-name">وضوح</span></a><p>وضوح أداة مستقلة، وما لها علاقة بشركة TikTok.</p></footer>
-  <script type="module" src="../assets/studio.js?v=854c7e8"></script>
+  <script type="module" src="../assets/studio.js?v=ref-engine-20261204a"></script>
 </body>
 </html>

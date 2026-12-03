@@ -1,3 +1,5 @@
+import { cancelCurrentPreparation, prepareVideo } from './reference-engine.js';
+
 const fileInput = document.querySelector('#video-file');
 if (fileInput) {
   const dropzone = document.querySelector('#dropzone');
@@ -20,7 +22,7 @@ if (fileInput) {
   let selectedFile = null;
   let previewUrl = null;
   let outputUrl = null;
-  let activeConversion = null;
+  let activeAbortController = null;
   let isWorking = false;
 
   function formatBytes(bytes) {
@@ -31,7 +33,10 @@ if (fileInput) {
     while (value >= 1024 && unitIndex < units.length - 1) { value /= 1024; unitIndex += 1; }
     return `${new Intl.NumberFormat('ar', { maximumFractionDigits: 1 }).format(value)} ${units[unitIndex]}`;
   }
-  function setStatus(message, kind = '') { status.textContent = message; status.className = `status${kind ? ` ${kind}` : ''}`; }
+  function setStatus(message, kind = '') {
+    status.textContent = message;
+    status.className = `status${kind ? ` ${kind}` : ''}`;
+  }
   function setStage(activeStage) {
     const stages = [stagePick, stagePrepare, stageSave];
     const activeIndex = stages.indexOf(activeStage);
@@ -67,6 +72,7 @@ if (fileInput) {
     isWorking = busy;
     prepareButton.disabled = busy || !selectedFile;
     cancelButton.hidden = !busy;
+    cancelButton.disabled = false;
     resetButton.hidden = busy || !selectedFile;
     fileInput.disabled = busy;
   }
@@ -97,7 +103,7 @@ if (fileInput) {
     prepareButton.disabled = false;
     resetButton.hidden = false;
     setStage(stagePick);
-    setStatus('تم اختيار الملف. راجع المعاينة؛ سيحاول وضوح نسخ المسارات المتوافقة، وإعادة ترميز غير المتوافق محلياً إذا دعم المتصفح ذلك.');
+    setStatus('تم اختيار الملف. يتحقق وضوح من الترميز، ويجهّز مسارات H.264/HEVC المتوافقة محلياً دون إعادة ضغط الصورة.');
   }
 
   fileInput.addEventListener('change', () => selectFile(fileInput.files?.[0]));
@@ -125,57 +131,53 @@ if (fileInput) {
     setBusy(true);
     setStage(stagePrepare);
     progressBar.hidden = false;
-    setStatus('جارٍ تجهيز MP4 داخل متصفحك. قد تُنسخ المسارات أو يعاد ترميزها محلياً؛ الملف لا يُرفع.');
-    let input;
+    progressBar.value = 0.02;
+    setStatus('جارٍ فحص الفيديو وتجهيزه محلياً. لا يُرفع الفيديو إلى أي خادم.');
+    activeAbortController = new AbortController();
     try {
-      const { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output } = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/mediabunny@1.59.0/+esm');
-      input = new Input({ source: new BlobSource(selectedFile), formats: ALL_FORMATS });
-      const videoTrack = await input.getPrimaryVideoTrack();
-      if (!videoTrack) throw new Error('لم يُعثر على مسار فيديو يمكن قراءته.');
-      const audioTrack = await input.getPrimaryAudioTrack();
-      const target = new BufferTarget();
-      const output = new Output({ format: new Mp4OutputFormat(), target });
-      const conversion = await Conversion.init({
-        input, output, tracks: 'primary',
-        video: { codec: 'avc', forceTranscode: false },
-        audio: audioTrack ? { codec: 'aac', forceTranscode: false } : undefined,
-        copy: { mode: 'preferred' }, showWarnings: false,
+      const prepared = await prepareVideo(selectedFile, {
+        signal: activeAbortController.signal,
+        onProgress: ({ progress, message, detail }) => {
+          progressBar.value = Math.max(0, Math.min(1, progress));
+          setStatus(detail ? `${message} ${detail}` : message);
+        },
       });
-      activeConversion = conversion;
-      if (!conversion.isValid || conversion.discardedTracks.length) {
-        const reasons = conversion.discardedTracks.map((track) => `${track.track.type}: ${track.reason}`).join('، ');
-        throw new Error(`تعذر تجهيز كل المسارات المطلوبة في هذا المتصفح. ${reasons}`);
-      }
-      conversion.onProgress = (value) => {
-        progressBar.value = Math.max(0, Math.min(1, value));
-        setStatus(`جارٍ تجهيز MP4 محلياً (نسخ أو إعادة ترميز حسب التوافق)… ${Math.round(value * 100)}٪`);
-      };
-      await conversion.execute();
-      if (!target.buffer?.byteLength) throw new Error('لم ينتج محرك المعالجة ملفاً صالحاً للتنزيل.');
-      outputUrl = URL.createObjectURL(new Blob([target.buffer], { type: 'video/mp4' }));
+      if (activeAbortController.signal.aborted) throw new DOMException('تم الإلغاء.', 'AbortError');
+      outputUrl = URL.createObjectURL(new Blob([prepared.bytes], { type: 'video/mp4' }));
       downloadLink.href = outputUrl;
       downloadLink.download = `${selectedFile.name.replace(/\.[^.]+$/, '')}-wudooh.mp4`;
       resultBox.hidden = false;
       setStage(stageSave);
-      setStatus('اكتمل تجهيز ملف MP4 محلياً. تحقق من الناتج قبل رفعه؛ الفيديو لم يغادر جهازك.', 'success');
+      setStatus(
+        prepared.path === 'direct-hevc'
+          ? 'اكتمل ترتيب ملف HEVC محلياً؛ لم تُعَد معالجة الصورة. احفظه ثم ارفعه يدوياً إلى TikTok Studio.'
+          : 'اكتمل التجهيز والفحص. نُسخت الصورة كما هي وحُوّل الصوت محلياً إلى AAC. احفظ الملف ثم ارفعه يدوياً إلى TikTok Studio.',
+        'success',
+      );
     } catch (error) {
-      const canceled = error?.name === 'ConversionCanceledError';
+      const cancelled = activeAbortController?.signal.aborted || error?.name === 'AbortError';
       setStage(stagePick);
-      setStatus(canceled ? 'أُلغي التجهيز. الملف الأصلي لم يتغير.' : `لم يجهز الملف: ${error?.message || 'صيغة غير مدعومة'} لا تغيّر الملف الأصلي.`, canceled ? '' : 'error');
+      setStatus(
+        cancelled
+          ? 'أُلغي التجهيز. الملف الأصلي لم يتغير؛ يمكنك المحاولة من جديد.'
+          : `لم يجهز الملف: ${error?.message || 'صيغة غير مدعومة'}`,
+        cancelled ? '' : 'error',
+      );
     } finally {
-      if (input) await input.dispose().catch(() => {});
-      activeConversion = null;
+      activeAbortController = null;
       progressBar.hidden = true;
       setBusy(false);
     }
   });
-  cancelButton.addEventListener('click', async () => {
-    if (!activeConversion) return;
+
+  cancelButton.addEventListener('click', () => {
+    if (!activeAbortController || !isWorking) return;
     cancelButton.disabled = true;
     setStatus('جارٍ إيقاف التجهيز…');
-    try { await activeConversion.cancel(); }
-    finally { cancelButton.disabled = false; }
+    activeAbortController.abort();
+    cancelCurrentPreparation();
   });
+
   resetButton.addEventListener('click', () => {
     if (isWorking) return;
     releaseUrls();
@@ -191,5 +193,9 @@ if (fileInput) {
     setStage(stagePick);
     setStatus('اختر الملف الأصلي للبدء. وضوح مجاني بالكامل والفيديو يبقى على جهازك.');
   });
-  window.addEventListener('pagehide', releaseUrls, { once: true });
+  window.addEventListener('pagehide', () => {
+    if (activeAbortController) activeAbortController.abort();
+    cancelCurrentPreparation();
+    releaseUrls();
+  }, { once: true });
 }
