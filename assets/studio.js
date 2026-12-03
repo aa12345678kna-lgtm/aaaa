@@ -97,7 +97,7 @@ if (fileInput) {
     prepareButton.disabled = false;
     resetButton.hidden = false;
     setStage(stagePick);
-    setStatus('تم اختيار الملف. راجع المعاينة ثم جهّزه إذا كانت مساراته قابلة للنسخ دون إعادة ترميز.');
+    setStatus('تم اختيار الملف. راجع المعاينة؛ سيحاول وضوح نسخ المسارات المتوافقة، وإعادة ترميز غير المتوافق محلياً إذا دعم المتصفح ذلك.');
   }
 
   fileInput.addEventListener('change', () => selectFile(fileInput.files?.[0]));
@@ -125,7 +125,7 @@ if (fileInput) {
     setBusy(true);
     setStage(stagePrepare);
     progressBar.hidden = false;
-    setStatus('جارٍ فحص المسارات داخل متصفحك. لا يتم رفع الملف.');
+    setStatus('جارٍ تجهيز MP4 داخل متصفحك. قد تُنسخ المسارات أو يعاد ترميزها محلياً؛ الملف لا يُرفع.');
     let input;
     try {
       const { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output } = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/mediabunny@1.59.0/+esm');
@@ -139,16 +139,16 @@ if (fileInput) {
         input, output, tracks: 'primary',
         video: { codec: 'avc', forceTranscode: false },
         audio: audioTrack ? { codec: 'aac', forceTranscode: false } : undefined,
-        copy: { mode: 'forced' }, showWarnings: false,
+        copy: { mode: 'preferred' }, showWarnings: false,
       });
       activeConversion = conversion;
       if (!conversion.isValid || conversion.discardedTracks.length) {
         const reasons = conversion.discardedTracks.map((track) => `${track.track.type}: ${track.reason}`).join('، ');
-        throw new Error(`تعذر نسخ المسارات إلى MP4 دون إعادة ترميز. ${reasons}`);
+        throw new Error(`تعذر تجهيز كل المسارات المطلوبة في هذا المتصفح. ${reasons}`);
       }
       conversion.onProgress = (value) => {
         progressBar.value = Math.max(0, Math.min(1, value));
-        setStatus(`جارٍ نسخ المسارات كما هي إلى حاوية MP4… ${Math.round(value * 100)}٪`);
+        setStatus(`جارٍ تجهيز MP4 محلياً (نسخ أو إعادة ترميز حسب التوافق)… ${Math.round(value * 100)}٪`);
       };
       await conversion.execute();
       if (!target.buffer?.byteLength) throw new Error('لم ينتج محرك المعالجة ملفاً صالحاً للتنزيل.');
@@ -157,7 +157,7 @@ if (fileInput) {
       downloadLink.download = `${selectedFile.name.replace(/\.[^.]+$/, '')}-wudooh.mp4`;
       resultBox.hidden = false;
       setStage(stageSave);
-      setStatus('اكتمل تجهيز ملف MP4. نُسخت المسارات القابلة للنسخ محلياً دون إعادة ترميز.', 'success');
+      setStatus('اكتمل تجهيز ملف MP4 محلياً. تحقق من الناتج قبل رفعه؛ الفيديو لم يغادر جهازك.', 'success');
     } catch (error) {
       const canceled = error?.name === 'ConversionCanceledError';
       setStage(stagePick);
