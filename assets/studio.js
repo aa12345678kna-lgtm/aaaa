@@ -136,6 +136,7 @@ if (fileInput) {
     activeAbortController = new AbortController();
     try {
       const prepared = await prepareVideo(selectedFile, {
+        mode: document.querySelector('input[name="engine-mode"]:checked')?.value || 'max',
         signal: activeAbortController.signal,
         onProgress: ({ progress, message, detail }) => {
           progressBar.value = Math.max(0, Math.min(1, progress));
@@ -151,7 +152,9 @@ if (fileInput) {
       setStatus(
         prepared.path === 'direct-hevc'
           ? 'اكتمل ترتيب ملف HEVC محلياً؛ لم تُعَد معالجة الصورة. احفظه ثم ارفعه يدوياً إلى TikTok Studio.'
-          : 'اكتمل التجهيز والفحص. نُسخت الصورة كما هي وحُوّل الصوت محلياً إلى AAC. احفظ الملف ثم ارفعه يدوياً إلى TikTok Studio.',
+          : prepared.path === 'ffmpeg-h264'
+            ? 'اكتمل ضغط H.264 محلياً وفحص الناتج. قد تختلف التفاصيل أو ألوان HDR عن الأصل. احفظ النسخة وارفعها يدوياً إلى TikTok Studio.'
+            : 'اكتمل التجهيز والفحص. نُسخت الصورة كما هي وحُوّل الصوت محلياً إلى AAC. احفظ الملف ثم ارفعه يدوياً إلى TikTok Studio.',
         'success',
       );
     } catch (error) {

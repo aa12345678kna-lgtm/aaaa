@@ -216,7 +216,7 @@ async function verifyFinalFile(bytes, sourceProfile, onProgress, signal) {
 }
 
 
-export async function prepareVideo(file, { onProgress, signal } = {}) {
+export async function prepareVideo(file, { onProgress, signal, mode = 'max' } = {}) {
   if (activePreparation) throw new Error('هناك عملية تجهيز قيد العمل.');
   activePreparation = true;
   const inputName = `source-${Date.now()}${file.name.match(/\.(mov|mp4|m4v)$/i)?.[0] || '.mov'}`;
@@ -233,7 +233,7 @@ export async function prepareVideo(file, { onProgress, signal } = {}) {
     // metadata locally without re-encoding the picture stream.
     let direct;
     try { direct = prepareAppleMobileSource(sourceBytes); } catch { direct = null; }
-    if (direct?.standardContainer) {
+    if (mode === 'max' && direct?.standardContainer) {
       throwIfAborted(signal);
       report(onProgress, 'direct', 0.72, 'جاري ترتيب ملف HEVC…', 'مسار iPhone المباشر يحافظ على بيانات الصورة الأصلية دون إعادة ترميزها.');
       const bytes = direct.bytes;
@@ -257,7 +257,7 @@ export async function prepareVideo(file, { onProgress, signal } = {}) {
       '-noautorotate', '-i', inputName,
       '-map', '0:v:0', '-map', '0:a?',
       '-map_metadata', '0', '-map_chapters', '-1', '-metadata', 'creation_time=',
-      '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k',
+      ...(mode === 'compressed' ? ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '25', '-pix_fmt', 'yuv420p'] : ['-c:v', 'copy']), '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k',
       '-movflags', '+faststart', '-f', 'mov', outputName,
     ];
     const exitCode = await within(ffmpeg.exec(args), 240_000, 'انتهت مهلة تجهيز الفيديو.', signal);
@@ -266,9 +266,10 @@ export async function prepareVideo(file, { onProgress, signal } = {}) {
     const prepared = normalizeMp4ForMobileUpload(rawBytes);
     if (!prepared.standardContainer) throw new Error('تعذر ترتيب الملف بالشكل المطلوب للرفع. جرّب مقطعاً أصلياً آخر.');
     const bytes = prepared.bytes;
-    await verifyFinalFile(bytes, sourceProfile, onProgress, signal);
-    report(onProgress, 'complete', 1, 'اكتمل تجهيز الملف.', `الصورة (${SUPPORTED_VIDEO[sourceProfile.codec]}) بقيت دون إعادة ضغط، والصوت أصبح AAC.`);
-    return { bytes, path: 'ffmpeg-remux', codec: sourceProfile.codec };
+    const expectedProfile = mode === 'compressed' ? { ...sourceProfile, codec: 'avc' } : sourceProfile;
+    await verifyFinalFile(bytes, expectedProfile, onProgress, signal);
+    report(onProgress, 'complete', 1, 'اكتمل تجهيز الملف.', mode === 'compressed' ? 'تم ضغط الفيديو محلياً بترميز H.264؛ قد تتغير تفاصيل الصورة أو ألوان HDR.' : `الصورة (${SUPPORTED_VIDEO[sourceProfile.codec]}) بقيت دون إعادة ضغط، والصوت أصبح AAC.`);
+    return { bytes, path: mode === 'compressed' ? 'ffmpeg-h264' : 'ffmpeg-remux', codec: mode === 'compressed' ? 'avc' : sourceProfile.codec };
   } catch (cause) {
     if (signal?.aborted) throw abortError();
     throw cause;
