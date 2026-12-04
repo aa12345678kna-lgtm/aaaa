@@ -6,14 +6,20 @@ import {
 
 const CDN_BASES = ['https://cdn.jsdelivr.net/npm/', 'https://unpkg.com/'];
 const FFMPEG_CORE = '@ffmpeg/core@0.12.10/dist/esm/';
+const CAMERA_CORE = new URL('../ffmpeg-mt/', import.meta.url);
 const MEDIABUNNY = 'mediabunny@1.59.0/dist/bundles/mediabunny.min.mjs';
+const CAMERA_SHA256 = {
+  js: 'a152e7ab4e569f0ed13e861a0bae953160040777a61da07acc86bf60b438195a',
+  wasm: 'f9bf8ea8e92e97d49f2dee4c4dcebaa4541f6ad20b2af0e4c316aefa0ba4a845',
+  worker: 'f77898d631dc010b45c29c23cb4379c611a7d7b131bf591d08a656bb729a4ca3',
+};
 const PINNED_SHA256 = {
   [`${FFMPEG_CORE}ffmpeg-core.js`]: '67a48f11645f85439f3fde4f2119042c16b374b910206b7a7a24f342e28dcae3',
   [`${FFMPEG_CORE}ffmpeg-core.wasm`]: '9f57947a5bd530d8f00c5b3f2cb2a3492faa7e5d823315342d6a8656d0a6b7b7',
   [MEDIABUNNY]: '70ec90a8a77458e21d61acc97bab987c7bd905bd5efd1dcbd75e2c3f5b6f1b53',
 };
 const SUPPORTED_VIDEO = { hevc: 'HEVC/H.265', avc: 'H.264/AVC' };
-const engineState = { instance: null, ready: null, urls: [] };
+const engineState = { instance: null, ready: null, urls: [], kind: null };
 let inspectorReady;
 let activePreparation = false;
 
@@ -150,27 +156,57 @@ async function inspectSource(file, onProgress, signal) {
   }
 }
 
-async function ensureEngine(onProgress, signal) {
-  if (engineState.instance?.loaded) return engineState.instance;
+async function ensureEngine(onProgress, signal, kind = 'single') {
+  if (engineState.instance?.loaded && engineState.kind === kind) return engineState.instance;
+  if (engineState.instance && engineState.kind !== kind) {
+    try { engineState.instance.terminate(); } catch { /* best-effort worker shutdown */ }
+    engineState.instance = null; engineState.ready = null;
+    for (const url of engineState.urls) URL.revokeObjectURL(url);
+    engineState.urls = []; engineState.kind = null;
+  }
   if (!engineState.ready) {
     const instance = new FFmpeg();
     engineState.instance = instance;
+    engineState.kind = kind;
     engineState.ready = (async () => {
-      report(onProgress, 'engine-download', 0.12, 'جاري تنزيل محرك الفيديو…', 'أول مرة فقط: ننزّل ملفات المحرك إلى جهازك (نحو 31 ميغابايت). لا يُرفع الفيديو.');
-      const [coreURL, wasmURL] = await within(Promise.all([
-        fetchPinned(`${FFMPEG_CORE}ffmpeg-core.js`, 'text/javascript', signal),
-        fetchPinned(`${FFMPEG_CORE}ffmpeg-core.wasm`, 'application/wasm', signal),
-      ]), 180_000, 'انتهت مهلة تنزيل محرك الفيديو.', signal);
-      engineState.urls = [coreURL, wasmURL];
+      let coreURL, wasmURL, workerURL;
+      if (kind === 'camera') {
+        if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') {
+          throw new Error('محرك كاميرا HEVC متعدد الخيوط يحتاج متصفحاً معزولاً (COOP/COEP). افتح الموقع من رابط Netlify المحدّث وجرب متصفحاً حديثاً.');
+        }
+        report(onProgress, 'engine-download', 0.12, 'تحميل محرك كاميرا HEVC…', 'نحمّل ملفات FFmpeg core-mt المعدّلة والمتحقق من بصمتها إلى جهازك؛ لا يُرفع الفيديو.');
+        const files = [
+          ['ffmpeg-core.js', 'text/javascript', CAMERA_SHA256.js],
+          ['ffmpeg-core.wasm', 'application/wasm', CAMERA_SHA256.wasm],
+          ['ffmpeg-core.worker.js', 'text/javascript', CAMERA_SHA256.worker],
+        ];
+        const fetched = await within(Promise.all(files.map(async ([file, type, expected]) => {
+          const response = await fetch(new URL(file, CAMERA_CORE));
+          if (!response.ok) throw new Error(`تعذر تحميل ${file} (${response.status}).`);
+          const bytes = await response.arrayBuffer();
+          if (toHex(await crypto.subtle.digest('SHA-256', bytes)) !== expected) throw new Error(`فشل التحقق من بصمة ${file}.`);
+          return URL.createObjectURL(new Blob([bytes], { type }));
+        })), 180_000, 'انتهت مهلة تنزيل محرك الكاميرا.', signal);
+        [coreURL, wasmURL, workerURL] = fetched;
+        engineState.urls = fetched;
+      } else {
+        report(onProgress, 'engine-download', 0.12, 'جاري تنزيل محرك الفيديو…', 'أول مرة فقط: ننزّل ملفات المحرك إلى جهازك (نحو 31 ميغابايت). لا يُرفع الفيديو.');
+        [coreURL, wasmURL] = await within(Promise.all([
+          fetchPinned(`${FFMPEG_CORE}ffmpeg-core.js`, 'text/javascript', signal),
+          fetchPinned(`${FFMPEG_CORE}ffmpeg-core.wasm`, 'application/wasm', signal),
+        ]), 180_000, 'انتهت مهلة تنزيل محرك الفيديو.', signal);
+        engineState.urls = [coreURL, wasmURL];
+      }
       throwIfAborted(signal);
       report(onProgress, 'engine-load', 0.36, 'جاري تشغيل محرك الفيديو…', 'اكتمل التنزيل وبدأ التشغيل داخل المتصفح.');
-      await within(instance.load({ coreURL, wasmURL }), 90_000, 'انتهت مهلة تشغيل محرك الفيديو.', signal);
+      await within(instance.load({ coreURL, wasmURL, ...(workerURL ? { workerURL } : {}) }), 90_000, 'انتهت مهلة تشغيل محرك الفيديو.', signal);
       return instance;
     })().catch((cause) => {
       try { instance.terminate(); } catch { /* worker may already be closed */ }
       for (const url of engineState.urls) URL.revokeObjectURL(url);
       engineState.instance = null;
       engineState.urls = [];
+      engineState.kind = null;
       engineState.ready = null;
       throw cause;
     });
@@ -185,6 +221,7 @@ export function cancelCurrentPreparation() {
   engineState.ready = null;
   for (const url of engineState.urls) URL.revokeObjectURL(url);
   engineState.urls = [];
+  engineState.kind = null;
 }
 
 async function verifyFinalFile(bytes, sourceProfile, onProgress, signal) {
@@ -242,7 +279,7 @@ export async function prepareVideo(file, { onProgress, signal, mode = 'max' } = 
     }
 
     const sourceProfile = await inspectSource(file, onProgress, signal);
-    ffmpeg = await ensureEngine(onProgress, signal);
+    ffmpeg = await ensureEngine(onProgress, signal, sourceProfile.codec === 'hevc' ? 'camera' : 'single');
     progressHandler = ({ progress }) => {
       if (Number.isFinite(progress)) {
         report(onProgress, 'convert', Math.min(0.88, Math.max(0.40, 0.40 + progress * 0.47)), 'جاري تجهيز الملف محلياً…', `التقدم ${Math.round(Math.min(1, Math.max(0, progress)) * 100)}٪`);
