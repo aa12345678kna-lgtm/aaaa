@@ -3,7 +3,8 @@ import { FFmpeg, FFmpegError, CORE_JS_URL, CORE_WASM_URL } from './vendor/ffmpeg
 let ffmpegInstance;
 let loadPromise;
 
-const send = (type, payload = {}) => self.postMessage({ type, ...payload });
+const send = (type, payload = {}, transfer = []) =>
+  self.postMessage({ type, ...payload }, transfer);
 
 async function asBlobURL(url, mimeType) {
   const response = await fetch(url);
