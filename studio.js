@@ -108,7 +108,7 @@ const startProcessing = async () => {
   statusText.textContent = 'جارٍ تشغيل FFmpeg WASM…';
   statusError.hidden = true;
   setStep(2);
-  processor = new Worker('../worker.js?build=00f3fe2', { type: 'module' });
+  processor = new Worker('../worker.js?build=quality-v2', { type: 'module' });
   processor.onmessage = ({ data }) => {
     if (data.type === 'progress') setProgress(data.value, data.message);
     if (data.type === 'done') {
