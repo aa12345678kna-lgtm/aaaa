@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-لبناء نسخة الإنتاج والتحقق منها:
+لبناء نسخة الإنتاج والتحقق منها. يكتب البناء ملفات Pages الجاهزة في جذر المستودع ليتوافق مع إعداد GitHub Pages الحالي (main /):
 
 ```bash
 npm run build
@@ -29,4 +29,4 @@ npm run preview
 محرك `@ffmpeg/core` المُضمّن منشور بترخيص GPL-2.0-or-later؛ راجع [`LICENSE`](LICENSE) ومصدر FFmpeg.wasm. المصدر الكامل للمشروع محفوظ في هذا المستودع، وبنية الإنتاج تعيد إنشاء ملفات المحرك من حزم npm المذكورة في `package-lock.json`.
 
 - FFmpeg.wasm: <https://github.com/ffmpegwasm/ffmpeg.wasm>
-- صورة الغروب: نتيجة بحث من Unsplash بعنوان “The sun is setting over the mountains in the desert”، محفوظة في `public/assets/desert-sunset.jpg`. راجع `public/assets/README.txt`.
+- صورة الغروب: نتيجة بحث من Unsplash بعنوان “The sun is setting over the mountains in the desert”، محفوظة في `public/assets/desert-sunset.jpg`. راجع `app/public/assets/README.txt`.
