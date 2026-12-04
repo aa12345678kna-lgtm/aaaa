@@ -1,4 +1,4 @@
-import { FFmpeg, FFmpegError, FFMPEG_WORKER_URL, CORE_JS_URL, CORE_WASM_URL } from './vendor/ffmpeg/index.js';
+import { FFmpeg, FFmpegError, FFMPEG_CLASS_WORKER_URL, CORE_JS_URL, CORE_WASM_URL } from './vendor/ffmpeg/index.js';
 
 let ffmpegInstance;
 let loadPromise;
@@ -18,8 +18,8 @@ async function getFFmpeg() {
   if (!loadPromise) {
     loadPromise = (async () => {
       send('status', { message: 'جارٍ تحميل محرك FFmpeg WebAssembly لأول مرة…' });
-      const [workerURL, coreURL, wasmURL] = await Promise.all([
-        asBlobURL(FFMPEG_WORKER_URL, 'text/javascript'),
+      const [classWorkerURL, coreURL, wasmURL] = await Promise.all([
+        asBlobURL(FFMPEG_CLASS_WORKER_URL, 'text/javascript'),
         asBlobURL(CORE_JS_URL, 'text/javascript'),
         asBlobURL(CORE_WASM_URL, 'application/wasm'),
       ]);
@@ -29,9 +29,9 @@ async function getFFmpeg() {
       });
       instance.on('log', ({ message }) => send('log', { message }));
       try {
-        await instance.load({ workerURL, coreURL, wasmURL });
+        await instance.load({ classWorkerURL, coreURL, wasmURL });
       } finally {
-        URL.revokeObjectURL(workerURL);
+        URL.revokeObjectURL(classWorkerURL);
         URL.revokeObjectURL(coreURL);
         URL.revokeObjectURL(wasmURL);
       }
