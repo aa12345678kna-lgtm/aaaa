@@ -1,144 +1,300 @@
-const $ = (selector) => document.querySelector(selector);
-const fileInput = $('#file-input');
-const pickZone = $('#pick-zone');
-const selectedFileBox = $('#selected-file');
-const preview = $('#preview');
-const fileName = $('#file-name');
-const fileSize = $('#file-size');
-const fileState = $('#file-state');
-const processButton = $('#process-button');
-const statusBox = $('#status-box');
-const statusText = $('#status-text');
-const statusError = $('#status-error');
-const progressBar = $('#progress-bar');
-const progressLabel = $('#progress-label');
-const downloadButton = $('#download-button');
-const stepPick = $('#step-pick');
-const stepPrepare = $('#step-prepare');
-const stepSave = $('#step-save');
-
-let selectedFile = null;
-let previewUrl = null;
-let outputUrl = null;
-let processor = null;
-
-const formatBytes = (bytes) => {
-  if (!bytes) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB'];
-  const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
-  return `${(bytes / (1024 ** index)).toFixed(index ? 1 : 0)} ${units[index]}`;
+const $ = selector => document.querySelector(selector);
+import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileSource } from './mp4-hevc.js';
+import { canPrepare, mountLicense, recordUse } from './license.js';
+// v4: الوضع المرجعي صار الأساسي لأنه اللي أعطى أفضل جودة في تجارب الرفع.
+// الوضع العادي باقي للمقارنة فقط عبر studio.html?mode=normal
+const referenceMode = new URLSearchParams(location.search).get('mode') !== 'normal';
+const input = $('#video-file'), dropzone = $('#dropzone'), fileCard = $('#file-card'), maxNote = $('#max-note');
+const prepare = $('#prepare'), error = $('#error'), progress = $('#progress'), title = $('#progress-title'), detail = $('#progress-detail'), fill = $('#bar-fill'), download = $('#download'), uploadGuide = $('#upload-guide'), cancel = $('#cancel');
+let file, resultUrl, ffmpeg, engineReady, packerReady;
+// v2: حالة التشغيل والإلغاء
+let busy = false, cancelled = false, cancelRun = null, engineGeneration = 0;
+const PREPARE_LABEL = 'جهّز الملف';
+const CANCELLED = 'WUDOOH_CANCELLED';
+const SUPPORTED_VIDEO = { hevc: 'HEVC/H.265', avc: 'H.264/AVC' };
+const mb = value => `${(value / 1024 / 1024).toFixed(1)} MB`;
+// v5: أدوات التجهيز تنزل من شبكتين (jsDelivr، وإذا تعطلت unpkg)، وكل ملف
+// نتحقق من بصمته SHA-256 قبل ما يشتغل. لو تغيّر أي بايت ما نشغّله.
+const CDN_BASES = ['https://cdn.jsdelivr.net/npm/', 'https://unpkg.com/'];
+const FFMPEG_CORE = '@ffmpeg/core@0.12.10/dist/esm/';
+const MEDIABUNNY = 'mediabunny@1.59.0/dist/bundles/mediabunny.min.mjs';
+const PINNED_SHA256 = {
+  [`${FFMPEG_CORE}ffmpeg-core.js`]: '67a48f11645f85439f3fde4f2119042c16b374b910206b7a7a24f342e28dcae3',
+  [`${FFMPEG_CORE}ffmpeg-core.wasm`]: '9f57947a5bd530d8f00c5b3f2cb2a3492faa7e5d823315342d6a8656d0a6b7b7',
+  [MEDIABUNNY]: '70ec90a8a77458e21d61acc97bab987c7bd905bd5efd1dcbd75e2c3f5b6f1b53',
 };
-
-const setStep = (active, done = false) => {
-  [stepPick, stepPrepare, stepSave].forEach((step) => step?.classList.remove('active', 'done'));
-  if (active === 1) stepPick?.classList.add(done ? 'done' : 'active');
-  if (active === 2) { stepPick?.classList.add('done'); stepPrepare?.classList.add(done ? 'done' : 'active'); }
-  if (active === 3) { stepPick?.classList.add('done'); stepPrepare?.classList.add('done'); stepSave?.classList.add('active'); }
-};
-
-const setProgress = (value, message) => {
-  const safeValue = Math.max(0, Math.min(100, Math.round(value)));
-  progressBar.style.width = `${safeValue}%`;
-  progressLabel.textContent = `${safeValue}%`;
-  if (message) statusText.textContent = message;
-};
-
-const resetOutput = () => {
-  if (outputUrl) URL.revokeObjectURL(outputUrl);
-  outputUrl = null;
-  downloadButton.hidden = true;
-  downloadButton.classList.remove('visible');
-  downloadButton.removeAttribute('href');
-  setProgress(0, 'جاهز للتجهيز');
-  statusError.hidden = true;
-  statusError.textContent = '';
-};
-
-const acceptFile = (file) => {
-  if (!file || (!file.type.startsWith('video/') && !file.name.match(/\.(mp4|mov|mkv|webm|avi|m4v)$/i))) {
-    statusBox.classList.add('visible');
-    statusError.hidden = false;
-    statusError.textContent = 'اختر ملف فيديو أصلي بصيغة MP4 أو MOV أو WebM.';
-    return;
+const toHex = buffer => Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, '0')).join('');
+async function fetchPinned(path, type, bases = CDN_BASES) {
+  let lastFailure = 'no source';
+  for (const base of bases) {
+    // مهلة الاتصال بس: إذا ما رد الخادم خلال 20 ثانية ننتقل للشبكة الثانية.
+    // بعد ما يبدأ التنزيل نتركه يكمل، لأن النت البطيء ياخذ وقت مع 31 ميجابايت.
+    const controller = new AbortController();
+    const connectTimer = setTimeout(() => controller.abort(), 20000);
+    try {
+      const response = await fetch(base + path, { signal: controller.signal });
+      clearTimeout(connectTimer);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const buffer = await response.arrayBuffer();
+      if (toHex(await crypto.subtle.digest('SHA-256', buffer)) !== PINNED_SHA256[path]) throw new Error('integrity mismatch');
+      return URL.createObjectURL(new Blob([buffer], { type }));
+    } catch (cause) {
+      clearTimeout(connectTimer);
+      lastFailure = `${base} ${cause?.message || cause}`;
+    }
   }
-  selectedFile = file;
-  resetOutput();
-  if (previewUrl) URL.revokeObjectURL(previewUrl);
-  previewUrl = URL.createObjectURL(file);
-  preview.src = previewUrl;
-  selectedFileBox.classList.add('visible');
-  fileName.textContent = file.name;
-  fileSize.textContent = formatBytes(file.size);
-  fileState.textContent = 'جاهز للتجهيز';
-  processButton.disabled = false;
-  statusBox.classList.remove('visible');
-  statusError.hidden = true;
-  setStep(1);
+  throw new Error(`load failed (${lastFailure})`);
+}
+// v3: شريط المراحل (اختيار، تجهيز، حفظ) يتبع حالة الصفحة
+const setStep = current => document.querySelectorAll('[data-step]').forEach(item => {
+  const index = Number(item.dataset.step);
+  item.classList.toggle('done', index < current);
+  item.classList.toggle('current', index === current);
+});
+const showError = message => { error.textContent = message; error.hidden = false; prepare.disabled = true; setStep(1); };
+const clearError = () => { error.hidden = true; };
+const isMp4OrMov = f => /\.(mp4|mov|m4v)$/i.test(f.name || '');
+const isCancel = cause => cancelled || cause?.message === CANCELLED;
+const setProgress = (heading, message, percent) => {
+  title.textContent = heading;
+  detail.textContent = message;
+  fill.style.width = `${percent}%`;
 };
+const within = (promise, milliseconds, message) => new Promise((resolve, reject) => {
+  const timeout = setTimeout(() => reject(new Error(message)), milliseconds);
+  promise.then(value => { clearTimeout(timeout); resolve(value); }, cause => { clearTimeout(timeout); reject(cause); });
+});
+// v5: التجربة المجانية وكود التفعيل (مقفلة للجمهور لين يفتح المتجر).
+const license = mountLicense();
+document.addEventListener('wudooh:licensed', () => { if (file && !busy) prepare.disabled = false; });
+if (!referenceMode) {
+  document.querySelector('#max-note b').textContent = 'الوضع العادي (للمقارنة)';
+  document.querySelector('#max-note span').textContent = 'هذا الوضع بدون لمسة وضوح على الصوت، وموجود بس للمقارنة.';
+}
 
-const showError = (message) => {
-  statusBox.classList.add('visible');
-  statusError.hidden = false;
-  statusError.textContent = message;
-  fileState.textContent = 'تعذرت المعالجة';
-  processButton.disabled = false;
-  setStep(2);
-};
+// v23: الآيفون لما تختار الفيديو من «مكتبة الصور» يضغطه ويعطيه امتداد .mov بحروف صغيرة.
+// ملف الكاميرا الأصلي من «الملفات» امتداده .MOV بحروف كبيرة. نوقف قبل ما يضيع العميل تجربته على نسخة مضغوطة.
+const photosNote = $('#photos-note');
+const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const looksPhotosCopy = f => isAppleMobile && /\.mov$/.test(f.name || '');
+$('#photos-continue').addEventListener('click', () => {
+  if (!file || busy) return;
+  photosNote.hidden = true; maxNote.hidden = false; prepare.disabled = false; setStep(2);
+});
 
-const finishProcessing = (data) => {
-  outputUrl = URL.createObjectURL(new Blob([data.buffer], { type: data.mimeType }));
-  downloadButton.href = outputUrl;
-  downloadButton.download = `wudooh-ready-${Date.now()}-${data.fileName}`;
-  downloadButton.hidden = false;
-  downloadButton.classList.add('visible');
-  fileState.textContent = 'الملف جاهز للحفظ';
-  statusText.textContent = 'تم تجهيز الملف. اضغط احفظ الملف.';
-  statusError.hidden = true;
-  setProgress(100);
-  processButton.disabled = false;
-  setStep(3);
-};
+function selectFile(next) {
+  if (!next || busy) return;
+  clearError(); photosNote.hidden = true; file = undefined; prepare.disabled = true; prepare.textContent = PREPARE_LABEL; fileCard.hidden = true; maxNote.hidden = true; download.hidden = true; uploadGuide.hidden = true; progress.hidden = true; setStep(1);
+  if (!isMp4OrMov(next)) return showError('هذا الملف مو فيديو MP4 أو MOV. اختر الفيديو الأصلي من تطبيق «الملفات».');
+  if (next.size > 350 * 1024 * 1024) return showError('هذا الملف أكبر من 350 ميجابايت، وممكن ما تتسع له ذاكرة المتصفح. جرّب مقطع أقصر.');
+  file = next; $('#file-name').textContent = next.name; $('#file-info').textContent = `الحجم ${mb(next.size)}، ونفحصه على جهازك قبل التجهيز`;
+  fileCard.hidden = false;
+  if (looksPhotosCopy(next)) { photosNote.hidden = false; return; }
+  maxNote.hidden = false; prepare.disabled = false; setStep(2);
+}
+input.addEventListener('change', () => selectFile(input.files[0]));
+$('#change-file').addEventListener('click', () => { if (!busy) input.click(); });
+['dragenter','dragover'].forEach(type => dropzone.addEventListener(type, event => { event.preventDefault(); dropzone.classList.add('dragging'); }));
+['dragleave','drop'].forEach(type => dropzone.addEventListener(type, event => { event.preventDefault(); dropzone.classList.remove('dragging'); }));
+dropzone.addEventListener('drop', event => selectFile(event.dataTransfer.files[0]));
 
-const startProcessing = async () => {
-  if (!selectedFile || processor) return;
-  resetOutput();
-  processButton.disabled = true;
-  statusBox.classList.add('visible');
-  fileState.textContent = 'قيد التجهيز…';
-  statusText.textContent = 'جارٍ تشغيل FFmpeg WASM…';
-  statusError.hidden = true;
-  setStep(2);
-  processor = new Worker('../worker.js?build=quality-v2', { type: 'module' });
-  processor.onmessage = ({ data }) => {
-    if (data.type === 'progress') setProgress(data.value, data.message);
-    if (data.type === 'done') {
-      processor.terminate();
-      processor = null;
-      finishProcessing(data);
-    }
-    if (data.type === 'error') {
-      processor.terminate();
-      processor = null;
-      showError(`خطأ FFmpeg: ${data.message}`);
-    }
-  };
-  processor.onerror = (error) => {
-    processor?.terminate();
-    processor = null;
-    showError(`تعذر تشغيل Worker: ${error.message || 'خطأ في المعالجة الخلفية'}`);
-  };
+async function engine() {
+  if (engineReady) return engineReady;
+  // A cancel bumps the generation; a load that belongs to an older generation
+  // shuts its own worker down instead of leaking it or touching the new run.
+  const generation = engineGeneration;
+  const abandoned = () => generation !== engineGeneration;
+  const report = (...args) => { if (!abandoned()) setProgress(...args); };
+  let instance;
+  engineReady = (async () => {
+    report('جاري تنزيل محرك التجهيز…', 'أول مرة بس: ننزّل محرك الفيديو (حوالي 31 ميجابايت). الفيديو نفسه ما يُرفع.', 8);
+    const { FFmpeg } = await import('./vendor/ffmpeg/index.js');
+    instance = new FFmpeg();
+    instance.on('progress', ({ progress: amount }) => { if (!abandoned() && Number.isFinite(amount)) fill.style.width = `${Math.min(95, Math.max(18, 18 + amount * 74))}%`; });
+    report('جاري تنزيل المحرك…', 'خل الصفحة مفتوحة والشاشة شغالة.', 15);
+    const [coreURL, wasmURL] = await within(Promise.all([
+      fetchPinned(`${FFMPEG_CORE}ffmpeg-core.js`, 'text/javascript'),
+      fetchPinned(`${FFMPEG_CORE}ffmpeg-core.wasm`, 'application/wasm')
+    ]), 180000, 'انتهت مهلة تنزيل المحرك.');
+    if (abandoned()) throw new Error(CANCELLED);
+    report('جاري تشغيل المحرك…', 'اكتمل التنزيل، ونشغّل المحرك الحين.', 36);
+    await within(instance.load({ coreURL, wasmURL }), 90000, 'انتهت مهلة تشغيل المحرك.');
+    if (abandoned()) throw new Error(CANCELLED);
+    report('المحرك جاهز', 'نبدأ الحين تجهيز الفيديو.', 42);
+    ffmpeg = instance;
+    return instance;
+  })().catch(cause => {
+    try { instance?.terminate(); } catch {}
+    if (!abandoned()) { engineReady = undefined; ffmpeg = undefined; }
+    throw cause;
+  });
+  return engineReady;
+}
+
+// Mediabunny is used for strict inspection only. The final container stays the
+// FFmpeg/QuickTime output because it preserves Apple's `Core Media Audio`
+// handler instead of substituting a browser-specific audio handler.
+async function packer() {
+  if (packerReady) return packerReady;
+  packerReady = loadInspector()
+    .catch(cause => { packerReady = undefined; throw cause; });
+  return packerReady;
+}
+
+async function loadInspector() {
+  const url = await fetchPinned(MEDIABUNNY, 'text/javascript');
   try {
-    const buffer = await selectedFile.arrayBuffer();
-    processor.postMessage({ type: 'process', buffer, fileName: selectedFile.name, format: 'mp4' }, [buffer]);
-  } catch (error) {
-    processor?.terminate();
-    processor = null;
-    showError(`تعذر قراءة الملف: ${error.message}`);
+    return await import(url);
+  } catch {
+    // احتياط لمتصفح ما يقبل تشغيل الملف من نسخة محلية: نشغّله من الشبكة مباشرة.
+    return import(CDN_BASES[0] + MEDIABUNNY);
+  } finally {
+    URL.revokeObjectURL(url);
   }
-};
+}
 
-fileInput.addEventListener('change', (event) => acceptFile(event.target.files[0]));
-processButton.addEventListener('click', startProcessing);
-['dragenter', 'dragover'].forEach((eventName) => pickZone.addEventListener(eventName, (event) => { event.preventDefault(); pickZone.classList.add('dragging'); }));
-['dragleave', 'drop'].forEach((eventName) => pickZone.addEventListener(eventName, (event) => { event.preventDefault(); pickZone.classList.remove('dragging'); }));
-pickZone.addEventListener('drop', (event) => acceptFile(event.dataTransfer.files[0]));
+async function inspectSource(selected) {
+  setProgress('جاري فحص الفيديو…', 'نتأكد إن الصورة الأصلية تنتسخ كما هي بدون ضغط.', 8);
+  const api = await within(packer(), 45000, 'انتهت مهلة تشغيل فاحص الفيديو.');
+  const source = new api.Input({ source: new api.BlobSource(selected), formats: api.ALL_FORMATS });
+  try {
+    const [video, audio] = await Promise.all([source.getPrimaryVideoTrack(), source.getPrimaryAudioTrack()]);
+    if (!video) throw new Error('هذا الملف ما فيه فيديو واضح. اختر فيديو الكاميرا الأصلي.');
+    const [videoCodec, audioCodec, width, height, frameRate, sampleRate, channels] = await Promise.all([
+      video.getCodec(),
+      audio?.getCodec(),
+      video.getCodedWidth(),
+      video.getCodedHeight(),
+      video.computeFrameRateMetrics({ targetPacketCount: 64 }),
+      audio?.getSampleRate(),
+      audio?.getNumberOfChannels(),
+    ]);
+    // v2: H.264 مقبول أيضًا؛ الصورة تُنسخ كما هي في الحالتين بلا إعادة ضغط.
+    if (!SUPPORTED_VIDEO[videoCodec]) {
+      throw new Error(`هذا الفيديو مسجّل بترميز ${String(videoCodec || 'غير معروف')}، والمدعوم HEVC (H.265) أو H.264. ما نحوّله هنا لأن التحويل يعيد ضغط الصورة. اختر فيديو الكاميرا الأصلي.`);
+    }
+    if (!audio || audioCodec !== 'aac') throw new Error('هذا الفيديو ما فيه صوت AAC. اختر فيديو الكاميرا الأصلي بصوته.');
+    if (!channels || channels > 2 || ![44100, 48000].includes(sampleRate)) {
+      throw new Error('صوت هذا الفيديو غير مدعوم. المدعوم AAC ستيريو بتردد 44.1 أو 48 كيلوهرتز، مثل تصوير كاميرا الجوال.');
+    }
+    if (Math.max(width, height) > 3840 || frameRate.bestGuessFrameRate > 60.5) {
+      throw new Error('هذا الفيديو أعلى من 4K أو من 60 إطار في الثانية، وتيك توك أعلى شي يدعم 60 إطار. في الكاميرا اضغط على رقم الإطارات فوق وخلّه 60 (والدقة 4K أو أقل)، وصوّر من جديد.');
+    }
+    return { codec: videoCodec, width, height, frameRate: frameRate.bestGuessFrameRate };
+  } finally {
+    source.dispose?.();
+  }
+}
+
+async function verifyFinalFile(rawBytes, sourceProfile) {
+  setProgress('جاري فحص الملف النهائي…', 'نتأكد من الصورة والصوت قبل ما نعطيك الملف.', 90);
+  const api = await packer();
+  const verify = new api.Input({
+    source: new api.BlobSource(new Blob([rawBytes], { type: 'video/quicktime' })),
+    formats: api.ALL_FORMATS,
+  });
+  try {
+    const [video, audio] = await Promise.all([verify.getPrimaryVideoTrack(), verify.getPrimaryAudioTrack()]);
+    const [codec, width, height, audioCodec, sampleRate, channels] = await Promise.all([
+      video?.getCodec(), video?.getCodedWidth(), video?.getCodedHeight(), audio?.getCodec(),
+      audio?.getSampleRate(), audio?.getNumberOfChannels(),
+    ]);
+    if (codec !== sourceProfile.codec || audioCodec !== 'aac' || width !== sourceProfile.width || height !== sourceProfile.height || sampleRate !== 48000 || channels !== 2) {
+      throw new Error('فشل فحص الملف النهائي، فما عطيناك نسخة ممكن تكون ناقصة. جرّب مرة ثانية أو اختر مقطع آخر.');
+    }
+  } finally {
+    verify.dispose?.();
+  }
+}
+
+function offerResult(bytes, message) {
+  if (resultUrl) URL.revokeObjectURL(resultUrl);
+  resultUrl = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+  download.href = resultUrl;
+  download.download = file.name.replace(/\.(mov|mp4|m4v)$/i, '') + (referenceMode ? '-wudooh-reference.mp4' : '-wudooh-max.mp4');
+  title.textContent = 'الملف جاهز';
+  detail.textContent = message;
+  fill.style.width = '100%';
+  download.hidden = false; uploadGuide.hidden = false; prepare.textContent = 'تم التجهيز'; setStep(3);
+  // بعد آخر مقطع مجاني ما نفتح نافذة الكود فوق زر الحفظ؛ تنفتح في المرة الجاية.
+  recordUse(); license.render(false);
+}
+
+// v2: زر الإلغاء يوقف العملية فورًا، ويقفل المحرك إذا كان شغالًا.
+cancel.addEventListener('click', () => {
+  if (!busy || cancelled) return;
+  cancelled = true;
+  cancel.disabled = true;
+  engineGeneration += 1;
+  if (ffmpeg) { try { ffmpeg.terminate(); } catch {} }
+  ffmpeg = undefined; engineReady = undefined;
+  cancelRun?.(new Error(CANCELLED));
+});
+
+prepare.addEventListener('click', async () => {
+  if (!file || busy) return;
+  if (!canPrepare()) { license.open(); document.querySelector('#license-code').focus(); return; }
+  busy = true; cancelled = false;
+  const cancelSignal = new Promise((_, reject) => { cancelRun = reject; });
+  cancelSignal.catch(() => {});
+  const step = promise => Promise.race([promise, cancelSignal]);
+  try {
+    clearError(); progress.hidden = false; prepare.disabled = true; download.hidden = true; uploadGuide.hidden = true; fill.style.width = '4%';
+    cancel.hidden = false; cancel.disabled = false;
+    let sourceBytes = new Uint8Array(await step(file.arrayBuffer()));
+    // Compatible iPhone HDR sources take the direct route. It moves only the
+    // MP4 indexes and metadata; HEVC video, AAC audio, and Apple data tracks
+    // stay byte-for-byte intact, so no browser video engine is needed.
+    let direct = prepareAppleMobileSource(sourceBytes);
+    if (direct.standardContainer) {
+      setProgress('جاري ترتيب الملف…', 'الصورة والصوت يبقون مثل الأصل، بدون إعادة ضغط.', 72);
+      const reference = referenceMode ? applyReferenceAacTail(direct.bytes) : null;
+      offerResult(reference?.bytes || direct.bytes, referenceMode ? 'الصورة والإطارات بقيت مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح. وإذا ما اشتغل الصوت في معاينة الجوال، هذا متوقع ويشتغل بعد الرفع.' : 'الصورة والإطارات والصوت بقيت مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح.');
+      return;
+    }
+    direct = null;
+    const sourceProfile = await step(inspectSource(file));
+    const instance = await step(engine());
+    const inputName = `source-${Date.now()}${file.name.match(/\.[^.]+$/)?.[0] || '.mov'}`, outputName = `wudooh-max-${Date.now()}.mp4`;
+    title.textContent = 'جاري التجهيز…';
+    detail.textContent = 'ننسخ صورة الفيديو وإطاراته كما هي داخل ملف جاهز للرفع.';
+    // v2: نرسل نفس النسخة المقروءة للمحرك بدل قراءة الملف مرة ثانية؛ تنتقل
+    // ذاكرتها للمحرك فلا يبقى في الجوال إلا نسخة واحدة من المصدر.
+    await step(instance.writeFile(inputName, sourceBytes));
+    sourceBytes = null;
+    // Keep the source's Apple stream handlers, but clear the old recording date
+    // from the new container. This matches the clean local-delivery shape we
+    // validated without touching the HEVC picture stream.
+    const args = ['-noautorotate', '-i', inputName, '-map', '0:v:0', '-map', '0:a?', '-map_metadata', '0', '-map_chapters', '-1', '-metadata', 'creation_time=', '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mov', outputName];
+    const exitCode = await step(instance.exec(args));
+    if (exitCode !== 0) throw new Error(`FFmpeg exit ${exitCode}`);
+    const rawBytes = await step(instance.readFile(outputName));
+    const prepared = normalizeMp4ForMobileUpload(rawBytes);
+    if (!prepared.standardContainer) throw new Error('ما قدرنا نرتب الملف بالشكل المطلوب للرفع. جرّب مقطع آخر من الكاميرا.');
+    const reference = referenceMode ? applyReferenceAacTail(prepared.bytes) : null;
+    const bytes = reference?.bytes || prepared.bytes;
+    await step(instance.deleteFile(inputName)); await step(instance.deleteFile(outputName));
+    await step(verifyFinalFile(bytes, sourceProfile));
+    offerResult(bytes, referenceMode ? `فحصنا الملف النهائي: الصورة (${SUPPORTED_VIDEO[sourceProfile.codec]}) والإطارات مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح. وإذا ما اشتغل الصوت في معاينة الجوال، هذا متوقع ويشتغل بعد الرفع.` : `فحصنا الملف النهائي: الصورة (${SUPPORTED_VIDEO[sourceProfile.codec]}) والإطارات مثل الأصل، والصوت جاهز. احفظ الملف، ثم ارفعه من المتصفح.`);
+  } catch (cause) {
+    if (isCancel(cause)) {
+      progress.hidden = true;
+      error.textContent = 'تم إلغاء التجهيز. ملفك الأصلي ما تغيّر، وتقدر تبدأ من جديد بزر «جهّز الملف».';
+      error.hidden = false;
+      prepare.textContent = PREPARE_LABEL; prepare.disabled = !file; setStep(file ? 2 : 1);
+      return;
+    }
+    console.error(cause);
+    const reason = String(cause?.message || '');
+    // v3: انقطاع الشبكة أو فشل تنزيل الأدوات له رسالة خاصة بدل الرسالة العامة
+    if (reason.includes('مهلة') || /fetch|import|network|load failed/i.test(reason)) {
+      showError('ما قدرنا ننزّل أدوات التجهيز، أو تأخر تنزيلها. تأكد من اتصال الإنترنت، وافتح الرابط في Safari أو Chrome مباشرة، ثم اضغط «تغيير» واختر الفيديو مرة ثانية.');
+    } else if (/^(هذا الملف|هذا الفيديو|صوت هذا|فشل فحص|ما قدرنا)/.test(reason)) {
+      showError(reason);
+    } else {
+      showError('ما قدرنا نجهّز الملف على هذا الجهاز. تأكد إنك اخترت الفيديو من «الملفات» مو من «الصور»، وسكّر التبويبات الثانية، ثم اضغط «تغيير» واختر الفيديو مرة ثانية.');
+    }
+  } finally {
+    busy = false; cancelRun = null; cancel.hidden = true;
+  }
+});

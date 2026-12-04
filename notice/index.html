@@ -1,3 +1,52 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#F4F6F9"><meta name="description" content="الخصوصية والتراخيص في وضوح."><title>الخصوصية والتراخيص — وضوح</title><link rel="stylesheet" href="../site.css"></head>
-<body><div class="wrap"><header class="top"><a class="brand" href="../"><span class="mark">و</span><b>وضوح</b><small>MAX</small></a><nav class="nav"><a href="../studio/">الاستوديو</a><a href="../guide/">الدليل</a></nav></header><main class="notice-page"><div class="guide-heading"><h1>الخصوصية والتراخيص</h1><p>ماذا يحدث لملفك، وما الأدوات التي تشغّل الاستوديو.</p></div><section><h2>الخصوصية</h2><ul><li>الفيديو يتجهز داخل متصفحك، وما يوصلنا ولا ينحفظ عندنا.</li><li>الملف يُرسل من الصفحة إلى Worker محلي داخل المتصفح، ثم يعالجه FFmpeg WASM.</li><li>لا نطلب كلمة مرور أو رمز دخول لمنصة النشر.</li><li>لا يحتوي الموقع على إعلانات أو أدوات تتبع داخل مسار المعالجة.</li><li>تُخدم ملفات المحرك من نفس الموقع عند فتح الأداة. الفيديو نفسه لا يُرسل إلى أي خادم.</li></ul></section><section><h2>محرك التحويل</h2><p>يستخدم وضوح واجهة FFmpeg WebAssembly داخل المتصفح. عند اختيار MP4، يستخدم المسار المحلي للنسخ للحفاظ على فيديو HEVC/H.265 الموجود في الملف قدر الإمكان، مع تجهيز الصوت داخل الحاوية.</p><p>إصدار المحرك المستخدم: <code>@ffmpeg/core 0.12.10</code>، وملفاته موجودة محليًا داخل الموقع. راجع ترخيص FFmpeg قبل إعادة توزيع المحرك أو تعديل طريقة البناء.</p></section><section><h2>واجهة التشغيل</h2><p>واجهة التشغيل المحلية موجودة في <code>vendor/ffmpeg</code>، وتربط JavaScript بمحرك FFmpeg. أما <code>worker.js</code> فينفذ القراءة والمعالجة والتصدير خارج واجهة المستخدم.</p></section><section><h2>تنبيه</h2><p>وضوح أداة مستقلة لمعالجة الملفات داخل المتصفح. لا نضمن طريقة معالجة الجودة النهائية بعد رفع الفيديو إلى أي منصة خارجية.</p></section></main><footer class="foot"><nav><a href="../">الرئيسية</a><a href="../studio/">الاستوديو</a><a href="../guide/">الدليل</a></nav><span>وضوح أداة مستقلة لمعالجة ملفاتك داخل المتصفح.</span></footer></div></body></html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>الخصوصية والتراخيص — وضوح</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../site.css?v=6">
+  <link rel="icon" type="image/png" sizes="48x48" href="../brand/icon-48.png">
+  <link rel="apple-touch-icon" href="../brand/icon-180.png">
+</head>
+<body>
+  <div class="wrap narrow">
+    <header class="top">
+      <a aria-label='وضوح، الصفحة الرئيسية' class='brand' href='../'><span class="mark focus" aria-hidden="true">و</span><b>وضوح</b><small>MAX</small></a>
+      <nav class="nav" aria-label="روابط الموقع"><a href='../studio/'>الاستوديو</a><a href='../guide/'>الدليل</a></nav>
+    </header>
+    <main class="legal">
+      <h1 class="page-title">الخصوصية والتراخيص</h1>
+      <h2 id="privacy">الخصوصية</h2>
+      <ul>
+        <li>الفيديو يتجهز داخل متصفحك، وما يوصلنا ولا ينحفظ عندنا.</li>
+        <li>عند التفعيل نحفظ بصمة مشفّرة للكود (مو الكود نفسه)، ورقم عشوائي لكل جهاز، وتاريخ التفعيل وآخر استخدام. هذا بس عشان حد الأجهزة.</li>
+        <li>عند التجربة المجانية نحفظ بصمة مشفّرة من عنوان الشبكة ونوع الجهاز لمدة 30 يوم، عشان التجربة تكون مرة وحدة لكل جهاز. ما نقدر نعرف منها مين أنت.</li>
+        <li>نحفظ التفعيل في متصفحك وفي كوكيز على جهازك، عشان يرجع لو انمسحت بيانات الموقع. تقدر تمسحها من إعدادات المتصفح.</li>
+        <li>ما عندنا إعلانات ولا أدوات تتبع. الاستضافة على Netlify، والخط من Google Fonts، وأدوات التجهيز من jsDelivr أو unpkg، وهذي الخدمات تشوف عنوان الإنترنت (IP) مثل أي موقع.</li>
+        <li>الدفع كله في المتجر على منصة سلة، وما يوصلنا شي من بيانات الدفع.</li>
+      </ul>
+      <h2>التراخيص</h2>
+      <p>يستخدم الاستوديو محرك <a href="https://ffmpegwasm.netlify.app/" rel="noopener">FFmpeg WebAssembly</a> ومعالج ملفات الفيديو المفتوح <a href="https://mediabunny.dev/" rel="noopener">Mediabunny</a> داخل المتصفح. الفيديو ما يُرسل لأي خادم.</p>
+      <h2>محرك التحويل</h2>
+      <p>نستخدم <code>@ffmpeg/core</code> الإصدار 0.12.10 كما هو بدون أي تعديل. ترخيصه <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.html" rel="noopener">GPL-2.0-or-later</a>، وهو مبني من FFmpeg.</p>
+      <ul>
+        <li>الحزمة نفسها: <a href="https://www.npmjs.com/package/@ffmpeg/core/v/0.12.10" rel="noopener">‏@ffmpeg/core 0.12.10 على npm</a></li>
+        <li>الكود المصدري وطريقة البناء: <a href="https://github.com/ffmpegwasm/ffmpeg.wasm" rel="noopener">ffmpeg.wasm على GitHub</a></li>
+        <li>مصدر FFmpeg وشروطه: <a href="https://ffmpeg.org/download.html" rel="noopener">تنزيل FFmpeg</a> و<a href="https://ffmpeg.org/legal.html" rel="noopener">صفحة التراخيص</a></li>
+      </ul>
+      <p>واجهة تشغيل المحرك (<code>@ffmpeg/ffmpeg</code> من الإصدار 0.12) موجودة داخل الموقع في مجلد <code>vendor/ffmpeg</code>، وترخيصها MIT.</p>
+      <p>المحرك يشتغل بس مع مقاطع أندرويد والمقاطع المعدّلة. مقاطع كاميرا الآيفون الأصلية تتجهز بطريق مباشر ما يستخدمه.</p>
+      <h2>فاحص الفيديو</h2>
+      <p>نستخدم Mediabunny الإصدار 1.59.0 كما هو، بموجب ترخيص <a href="https://github.com/Vanilagy/mediabunny/blob/main/LICENSE" rel="noopener">MPL-2.0</a>.</p>
+      <h2>من وين تنزل هالأدوات</h2>
+      <p>تنزل من jsDelivr، وإذا تعطل ننزلها من unpkg. وقبل ما نشغّل أي ملف نطابق بصمته (SHA-256) مع البصمة المحفوظة عندنا. إذا اختلف ولو بايت واحد، ما نشغّله.</p>
+      <h2>خط ثمانية</h2>
+      <p>صورة المنتج وأيقونة الموقع وصورة المشاركة فيها كلمة «وضوح» مكتوبة بخط ثمانية من <bdi>ثمانية للنشر والتوزيع</bdi>، كصور بموجب <a href="https://font.thmanyah.com" rel="noopener">ترخيص الخط</a>. ملفات الخط نفسها ما ننشرها، ووضوح ما له علاقة بشركة ثمانية.</p>
+      <h2>الخطوط</h2>
+      <p>خط الموقع Readex Pro من Google Fonts، بموجب ترخيص SIL Open Font License.</p>
+    </main>
+    <footer class="foot"><nav aria-label="روابط إضافية"><a href='../'>الرئيسية</a><a href='../studio/'>الاستوديو</a><a href='../guide/'>الدليل</a></nav>وضوح أداة مستقلة، وما لها علاقة بشركة TikTok.</footer>
+  </div>
+</body>
+</html>

@@ -1,9 +1,210 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#F4F6F9"><meta name="description" content="دليل استخدام وضوح من اختيار الملف إلى حفظه ورفعه."><title>الدليل — وضوح</title><link rel="stylesheet" href="../site.css"></head>
-<body><div class="wrap"><header class="top"><a class="brand" href="../"><span class="mark">و</span><b>وضوح</b><small>MAX</small></a><nav class="nav"><a href="../studio/">الاستوديو</a><a href="./">الدليل</a></nav></header><main class="guide-page"><div class="guide-heading"><h1>دليل وضوح</h1><p>من اختيار الملف لين الحفظ والرفع، خطوة بخطوة، وكله من الجوال.</p></div><nav class="guide-tabs"><a href="#start">قبل ما تبدأ</a><a href="#pick">اختيار الملف</a><a href="#prepare">التجهيز</a><a href="#save">الحفظ</a><a href="#upload">الرفع</a><a href="#faq">أسئلة وحلول</a></nav>
-<section id="start"><h2>قبل ما تبدأ</h2><ul><li>استخدم المقطع الأصلي من كاميرا جوالك. النسخ التي مرت على واتساب أو نُزلت من منصة قد تكون مضغوطة.</li><li>استخدم Safari أو Chrome بآخر تحديث.</li><li>تُحمّل ملفات FFmpeg WASM من نفس الموقع عند أول تشغيل. الفيديو نفسه لا يُرفع.</li><li>اترك مساحة كافية في الجهاز لأن الملف الناتج قد يحتاج مساحة إضافية.</li></ul></section>
-<section id="pick"><h2>الخطوة ١: اختيار الملف الأصلي</h2><h3>على الآيفون</h3><p>اختر الفيديو من تطبيق «الملفات»، مو من الصور مباشرة. إذا كان في الصور، اضغط المشاركة ثم «حفظ في الملفات».</p><ol><li>افتح المقطع في تطبيق الصور واضغط زر المشاركة.</li><li>اختر «حفظ في الملفات»، ثم مجلدًا سهلًا مثل «على الـ iPhone» واضغط حفظ.</li><li>في الاستوديو اضغط «اختر الفيديو الأصلي» ثم «تصفح» واختر الملف.</li></ol><h3>على الأندرويد</h3><ol><li>في الاستوديو اضغط «اختر الفيديو الأصلي».</li><li>اختر المقطع من «المعرض» أو «الملفات»، وغالبًا يكون في DCIM ثم Camera.</li><li>تجنب مقاطع مجلدات واتساب أو المقاطع المنزلة من منصة.</li></ol></section>
-<section id="prepare"><h2>الخطوة ٢: التجهيز في الاستوديو</h2><ol><li>بعد اختيار الملف يظهر اسمه وحجمه ومعاينته.</li><li>اضغط «جهّز الملف».</li><li>اترك الصفحة مفتوحة والشاشة شغالة حتى تظهر «الملف جاهز». أول تشغيل قد يحتاج تنزيل محرك FFmpeg.</li><li>المعالجة في Worker بالخلفية، وتقدر تراقب نسبة التقدم.</li></ol></section>
-<section id="save"><h2>الخطوة ٣: حفظ الملف الجاهز</h2><h3>على الآيفون</h3><p>اضغط «احفظ الملف» ثم «تنزيل». الملف ينحفظ في تطبيق «الملفات» داخل «التنزيلات». لا تختار «حفظ في الصور» إذا كنت تريد الملف الجاهز نفسه.</p><h3>على الأندرويد</h3><p>اضغط «احفظ الملف»، وينحفظ الملف في «التنزيلات» Downloads. احتفظ بالمقطع الأصلي عندك.</p></section>
-<section id="upload"><h2>الخطوة ٤: الرفع من المتصفح</h2><ol><li>افتح TikTok Studio من Safari أو Chrome على الرابط https://www.tiktok.com/tiktokstudio/upload، وليس من داخل تطبيق تيك توك.</li><li>فعّل وضع سطح المكتب من إعدادات المتصفح.</li><li>اضغط اختيار الفيديو ثم «اختيار ملف» أو «تصفح»، وروح إلى «التنزيلات».</li><li>انتظر حتى يكتمل الرفع، ثم اكتب الوصف وانشر.</li></ol></section>
-<section id="faq" class="faq"><h2>أسئلة وحلول</h2><details><summary>الاستوديو يقول إن الترميز غير مدعوم</summary><p>تأكد أن الملف أصلي من الكاميرا. جرّب Safari أو Chrome حديثًا، وتجنب نسخ واتساب أو المقاطع المعدلة.</p></details><details><summary>يطول في تنزيل المحرك</summary><p>هذا يحدث عند أول استخدام فقط. استخدم Wi‑Fi واترك الصفحة مفتوحة حتى يكتمل تنزيل FFmpeg WASM.</p></details><details><summary>ما أسمع صوتًا في المعاينة</summary><p>بعض معاينات الجوال لا تشغل الصوت قبل الرفع. تأكد أن الملف الأصلي نفسه يحتوي على صوت، ثم جرّب الملف الناتج.</p></details><details><summary>هل ينرفع الفيديو إلى وضوح؟</summary><p>لا. الملف ينتقل من الصفحة إلى Worker وFFmpeg داخل متصفحك. الذي يُنزّل من الإنترنت هو محرك WASM فقط.</p></details></section></main><footer class="foot"><nav><a href="../">الرئيسية</a><a href="../studio/">الاستوديو</a><a href="../notice/">الخصوصية والتراخيص</a></nav><span>وضوح أداة مستقلة لمعالجة ملفاتك داخل المتصفح.</span></footer></div></body></html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#F4F6F9">
+  <meta name="description" content="دليل وضوح: اختيار الملف الأصلي، التجهيز، الحفظ، والرفع على تيك توك من المتصفح، مع حلول للمشاكل المعروفة.">
+  <title>دليل وضوح — من اختيار الملف لين النشر</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../site.css?v=12">
+  <script src="../inapp.js?v=1" defer></script>
+  <link rel="icon" type="image/png" sizes="48x48" href="../brand/icon-48.png">
+  <link rel="apple-touch-icon" href="../brand/icon-180.png">
+</head>
+<body>
+  <div class="wrap narrow">
+    <header class="top">
+      <a aria-label='وضوح، الصفحة الرئيسية' class='brand' href='../'><span class="mark focus" aria-hidden="true">و</span><b>وضوح</b><small>MAX</small></a>
+      <nav class="nav" aria-label="روابط الموقع"><a href='../studio/'>الاستوديو</a><a aria-current='page' href='../guide/'>الدليل</a></nav>
+    </header>
+
+    <main>
+      <h1 class="page-title">دليل وضوح</h1>
+      <p class="lead">من اختيار الملف لين النشر، خطوة بخطوة، وكله من الجوال.</p>
+      <nav class="toc" aria-label="أقسام الدليل">
+        <a class="chip" href="#start">قبل ما تبدأ</a>
+        <a class="chip" href="#pick">اختيار الملف</a>
+        <a class="chip" href="#prepare">التجهيز</a>
+        <a class="chip" href="#save">الحفظ</a>
+        <a class="chip" href="#upload">الرفع</a>
+        <a class="chip" href="#faq">أسئلة وحلول</a>
+      </nav>
+
+      <section class="guide-section" id="start" aria-labelledby="start-title">
+        <h2 id="start-title">قبل ما تبدأ</h2>
+        <ul>
+          <li>المقطع الأصلي من كاميرا جوالك. النسخ اللي مرت على واتساب، أو انحفظت من تيك توك، أو انضغطت ببرنامج تعديل، فقدت جزء من جودتها، ووضوح ما يقدر يرجّعه.</li>
+          <li>Safari أو Chrome بآخر تحديث.</li>
+          <li>اتصال إنترنت، لأن بعض المقاطع تحتاج تنزيل محرك التجهيز أول مرة (حوالي 31 ميجابايت). الفيديو نفسه ما ينرفع.</li>
+          <li>حسابك في تيك توك، وتدخل عليه من المتصفح.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" id="pick" aria-labelledby="pick-title">
+        <h2 id="pick-title">الخطوة ١: اختيار الملف الأصلي</h2>
+        <h3>على الآيفون</h3>
+        <p>اختر الفيديو من تطبيق «الملفات»، مو من الصور مباشرة. لما تختار من الصور، ممكن الآيفون يعطي المتصفح نسخة مضغوطة بدل الأصل.</p>
+        <figure>
+          <svg viewBox="0 0 200 380" role="img" aria-label="رسم لقائمة المشاركة في الصور، والخيار المحدد: حفظ في الملفات">
+            <rect x="4" y="4" width="192" height="372" rx="30" fill="#fff" stroke="#121B2B" stroke-width="3"/>
+            <rect x="74" y="14" width="52" height="14" rx="7" fill="#121B2B"/>
+            <rect x="16" y="40" width="168" height="148" rx="10" fill="#DCE2EA"/>
+            <path d="M92 98v32l26-16z" fill="#fff"/>
+            <rect x="10" y="200" width="180" height="166" rx="18" fill="#F4F6F9" stroke="#DCE2EA"/>
+            <rect x="20" y="220" width="160" height="32" rx="8" fill="#fff"/>
+            <text x="100" y="241" text-anchor="middle" font-size="12" fill="#586477">نسخ</text>
+            <rect x="20" y="262" width="160" height="32" rx="8" fill="#fff"/>
+            <text x="100" y="283" text-anchor="middle" font-size="12.5" font-weight="600" fill="#121B2B">حفظ في الملفات</text>
+            <rect x="20" y="304" width="160" height="32" rx="8" fill="#fff"/>
+            <text x="100" y="325" text-anchor="middle" font-size="12" fill="#586477">إضافة إلى ألبوم</text>
+            <path d="M15 267V257H25M175 257H185V267M185 289V299H175M25 299H15V289" fill="none" stroke="#EFA300" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <figcaption><b>من الصور إلى «الملفات»</b>افتح المقطع في الصور، واضغط زر المشاركة، ثم اختر <span class="label">حفظ في الملفات</span> (<bdi>Save to Files</bdi>).</figcaption>
+        </figure>
+        <ol>
+          <li>افتح المقطع في تطبيق الصور، واضغط زر المشاركة.</li>
+          <li>اختر <span class="label">حفظ في الملفات</span>، ثم مجلد سهل مثل «على الـ iPhone»، واضغط «حفظ».</li>
+          <li>في الاستوديو اضغط «اختر الفيديو الأصلي»، ثم «تصفح» (<bdi>Browse</bdi>)، واختر الملف من المجلد اللي حفظته فيه.</li>
+        </ol>
+        <h3>على الأندرويد</h3>
+        <ol>
+          <li>في الاستوديو اضغط «اختر الفيديو الأصلي».</li>
+          <li>اختر المقطع من «المعرض» أو «الملفات». مقاطع الكاميرا تكون عادة في مجلد DCIM ثم Camera.</li>
+          <li>تجنّب المقاطع اللي في مجلدات واتساب أو اللي نزّلتها من تيك توك.</li>
+        </ol>
+      </section>
+
+      <section class="guide-section" id="prepare" aria-labelledby="prepare-title">
+        <h2 id="prepare-title">الخطوة ٢: التجهيز في الاستوديو</h2>
+        <ol>
+          <li>بعد ما تختار الملف، يظهر اسمه وحجمه.</li>
+          <li>اضغط <span class="label">جهّز الملف</span>.</li>
+          <li>خل الصفحة مفتوحة والشاشة شغالة لين تظهر «الملف جاهز». مقاطع الآيفون تجهز غالبًا خلال ثواني، وبعض المقاطع الثانية تحتاج تنزيل المحرك أول مرة.</li>
+          <li>تقدر توقف في أي وقت بزر «إلغاء التجهيز»، وملفك الأصلي ما يتأثر.</li>
+        </ol>
+      </section>
+
+      <section class="guide-section" id="save" aria-labelledby="save-title">
+        <h2 id="save-title">الخطوة ٣: حفظ الملف الجاهز</h2>
+        <h3>على الآيفون</h3>
+        <p>اضغط <span class="label">احفظ الملف</span> ثم «تنزيل». الملف ينحفظ في تطبيق «الملفات» داخل مجلد «التنزيلات». لا تختار «حفظ في الصور»، خله في «الملفات».</p>
+        <h3>على الأندرويد</h3>
+        <p>اضغط <span class="label">احفظ الملف</span>، والملف ينحفظ في «التنزيلات» (<bdi>Downloads</bdi>).</p>
+        <p>اسم الملف الجاهز فيه كلمة <span dir="ltr">wudooh</span>، وهو اللي ترفعه. خل المقطع الأصلي عندك. وبعض معاينات الجوال ما تعرض الملف بدقته الكاملة أو ما تشغّل صوته قبل الرفع، وهذا ما يعني إن فيه مشكلة.</p>
+      </section>
+
+      <section class="guide-section" id="upload" aria-labelledby="upload-title">
+        <h2 id="upload-title">الخطوة ٤: الرفع من المتصفح</h2>
+        <p>الرفع يكون من TikTok Studio في المتصفح، مو من تطبيق تيك توك، عشان يوصل الملف الجاهز نفسه.</p>
+        <h3>فعّل وضع سطح المكتب</h3>
+        <figure>
+          <svg viewBox="0 0 200 380" role="img" aria-label="رسم لقائمة الصفحة في سفاري، والخيار المحدد: طلب موقع ويب سطح المكتب">
+            <rect x="4" y="4" width="192" height="372" rx="30" fill="#fff" stroke="#121B2B" stroke-width="3"/>
+            <rect x="74" y="14" width="52" height="14" rx="7" fill="#121B2B"/>
+            <rect x="20" y="44" width="120" height="10" rx="5" fill="#DCE2EA"/>
+            <rect x="20" y="64" width="160" height="8" rx="4" fill="#E9EDF2"/>
+            <rect x="20" y="80" width="140" height="8" rx="4" fill="#E9EDF2"/>
+            <rect x="20" y="104" width="160" height="56" rx="8" fill="#E9EDF2"/>
+            <rect x="14" y="170" width="172" height="146" rx="14" fill="#fff" stroke="#DCE2EA" stroke-width="1.5"/>
+            <text x="100" y="196" text-anchor="middle" font-size="11.5" fill="#586477">تصغير النص</text>
+            <line x1="26" y1="210" x2="174" y2="210" stroke="#E9EDF2"/>
+            <text x="100" y="238" text-anchor="middle" font-size="11.5" font-weight="600" fill="#121B2B">طلب موقع ويب سطح المكتب</text>
+            <line x1="26" y1="256" x2="174" y2="256" stroke="#E9EDF2"/>
+            <text x="100" y="284" text-anchor="middle" font-size="11.5" fill="#586477">إخفاء شريط الأدوات</text>
+            <path d="M18 228V218H28M172 218H182V228M182 242V252H172M28 252H18V242" fill="none" stroke="#EFA300" stroke-width="3" stroke-linecap="round"/>
+            <rect x="14" y="330" width="172" height="34" rx="12" fill="#F4F6F9"/>
+            <text x="100" y="352" text-anchor="middle" font-size="11" fill="#586477" direction="ltr">tiktok.com</text>
+            <text x="168" y="352" text-anchor="middle" font-size="12" font-weight="600" fill="#121B2B" direction="ltr">aA</text>
+          </svg>
+          <figcaption><b>Safari على الآيفون</b>اضغط زر قائمة الصفحة جنب شريط العنوان (aA أو رمز الصفحة)، ثم <span class="label">طلب موقع ويب سطح المكتب</span> (<bdi>Request Desktop Website</bdi>). شكل القائمة يختلف شوي حسب إصدار iOS.</figcaption>
+        </figure>
+        <p><b>Chrome على الأندرويد:</b> افتح قائمة النقاط الثلاث ⋮ وفعّل خيار «موقع سطح المكتب» (<bdi>Desktop site</bdi>).</p>
+
+        <h3>ارفع الملف</h3>
+        <figure>
+          <svg viewBox="0 0 200 380" role="img" aria-label="رسم لصفحة الرفع في TikTok Studio، والزر المحدد: اختيار فيديو">
+            <rect x="4" y="4" width="192" height="372" rx="30" fill="#fff" stroke="#121B2B" stroke-width="3"/>
+            <rect x="74" y="14" width="52" height="14" rx="7" fill="#121B2B"/>
+            <rect x="14" y="40" width="172" height="26" rx="6" fill="#121B2B"/>
+            <text x="100" y="57" text-anchor="middle" font-size="11" font-weight="600" fill="#fff" direction="ltr">TikTok Studio</text>
+            <rect x="20" y="82" width="160" height="172" rx="12" fill="#F7F9FC" stroke="#B9C3D1" stroke-width="1.5" stroke-dasharray="5 4"/>
+            <path d="M100 152v-30m-11 11 11-11 11 11" fill="none" stroke="#586477" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="100" y="180" text-anchor="middle" font-size="11.5" fill="#586477">اختر فيديو للرفع</text>
+            <rect x="50" y="205" width="100" height="32" rx="8" fill="#121B2B"/>
+            <text x="100" y="226" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">اختيار فيديو</text>
+            <path d="M44 209V199H54M146 199H156V209M156 233V243H146M54 243H44V233" fill="none" stroke="#EFA300" stroke-width="3" stroke-linecap="round"/>
+            <rect x="20" y="272" width="160" height="34" rx="8" fill="#fff" stroke="#DCE2EA"/>
+            <text x="100" y="294" text-anchor="middle" font-size="11.5" fill="#121B2B">الجمهور: الجميع</text>
+            <rect x="20" y="320" width="160" height="34" rx="8" fill="#DCE2EA"/>
+            <text x="100" y="342" text-anchor="middle" font-size="12" font-weight="600" fill="#121B2B">نشر</text>
+          </svg>
+          <figcaption><b>TikTok Studio</b>اضغط زر اختيار الفيديو (ممكن يظهر بالإنجليزي <bdi>Select video</bdi>)، واختر الملف الجاهز من «الملفات» أو «التنزيلات».</figcaption>
+        </figure>
+        <ol>
+          <li>افتح <a href="https://www.tiktok.com/tiktokstudio/upload" rel="noopener">TikTok Studio</a> وسجّل دخولك.</li>
+          <li>فعّل وضع سطح المكتب مثل ما في الرسم اللي فوق.</li>
+          <li>اضغط «اختيار فيديو»، ثم «اختيار ملف» أو «تصفح» (مو «مكتبة الصور»)، وروح «التنزيلات» واختر الملف الجاهز، واسمه فيه كلمة <span dir="ltr">wudooh</span>. مكتبة الصور ممكن تحوّل الفيديو وتضغطه قبل الرفع.</li>
+          <li>انتظر لين يكمل الرفع ١٠٠٪، وخل الشاشة مفتوحة.</li>
+          <li>خل الجمهور «الجميع».</li>
+          <li>لا تضيف صوت أو مؤثرات أو قص داخل تيك توك، عشان ينرفع المقطع مثل ما جهزته. تعديل الوصف عادي.</li>
+          <li>انشر.</li>
+        </ol>
+      </section>
+
+      <section class="guide-section faq" id="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">أسئلة وحلول</h2>
+        <details>
+          <summary>الاستوديو يقول إن الترميز غير مدعوم</summary>
+          <p>الملف غالبًا مو أصلي، مثل نسخة واتساب أو مقطع معدّل. اختر الأصل من «الملفات». الآيفون يصور HEVC أو H.264 حسب «الإعدادات ثم الكاميرا ثم التنسيقات»، والاثنين مدعومين.</p>
+        </details>
+        <details>
+          <summary>الصفحة قفلت أو علّقت أثناء التجهيز</summary>
+          <p>غالبًا الملف كبير على ذاكرة المتصفح. سكّر التبويبات الثانية وجرّب مقطع أقصر. الحد 350 ميجابايت، وهذا تقريبًا أقل من دقيقة تصوير 4K بـ60 إطار على الآيفون.</p>
+        </details>
+        <details>
+          <summary>يطوّل في «تنزيل المحرك»</summary>
+          <p>هذا يصير أول مرة بس، ومع المقاطع اللي ما تمشي في المسار السريع. أغلب مقاطع الآيفون ما تحتاجه. المحرك حوالي 31 ميجابايت، فاستخدم Wi‑Fi. وإذا فتحت الرابط من داخل تطبيق ثاني مثل واتساب أو إنستقرام، افتحه في Safari أو Chrome مباشرة.</p>
+        </details>
+        <details>
+          <summary>ما أسمع صوت في الملف الجاهز</summary>
+          <p>هذا متوقع في بعض مشغلات الجوال، لأن وضوح يجهّز الصوت للرفع، والصوت يشتغل عادي بعد ما تنشر على تيك توك. بس تأكد إن المقطع الأصلي نفسه فيه صوت.</p>
+        </details>
+        <details>
+          <summary>ما لقيت الملف الجاهز في الصور</summary>
+          <p>الملف ينحفظ في «الملفات» مو في الصور. في TikTok Studio اختر «تصفح» (<bdi>Browse</bdi>) وروح لمجلد «التنزيلات».</p>
+        </details>
+        <details>
+          <summary>تيك توك ما عرض المقطع بجودة عالية</summary>
+          <p>تيك توك يعالج كل مقطع بعد الرفع، ووضوح ما يتحكم في هذا. تأكد إنك رفعت الملف الجاهز من المتصفح بوضع سطح المكتب، وإنك ما أضفت صوت أو مؤثرات داخل تيك توك.</p>
+        </details>
+        <details>
+          <summary>هل ينرفع الفيديو لكم؟</summary>
+          <p>لا. المعالجة كلها داخل متصفحك. اللي ينزل من الإنترنت هو ملفات محرك التجهيز وأداة الفحص بس.</p>
+        </details>
+        <details>
+          <summary>أقدر أستخدمه على الكمبيوتر؟</summary>
+          <p>إيه، يشتغل في Chrome أو Safari أو Edge على الكمبيوتر، وتختار الملف بنفس الطريقة.</p>
+        </details>
+        <details>
+          <summary>الكود يقول إنه وصل الحد</summary>
+          <p>الكود شخصي، ويشتغل على جهازين بنفس الوقت. كل متصفح يُحسب جهاز، فاستخدم Safari أو Chrome بشكل ثابت، ولا تفعّل من داخل تيك توك أو انستقرام أو التصفح الخاص. الجهاز اللي ما تفتح عليه وضوح 30 يوم ينفك مكانه تلقائي، وإذا غيّرت جوالك راسلنا ونفكه لك. وإذا عطيت كودك لأحد، ممكن يقفل عليك أنت لما تحتاجه على جهاز جديد.</p>
+        </details>
+        <details>
+          <summary>مسحت بيانات المتصفح، هل يروح التفعيل؟</summary>
+          <p>غالبًا يرجع لحاله أول ما تفتح الاستوديو. وإذا طلب منك الكود، تلقاه في تفاصيل طلبك في المتجر وفي رسالة الطلب، وتدخله مرة ثانية.</p>
+        </details>
+      </section>
+
+      <p class="below"><a class='btn primary' href='../studio/'>افتح الاستوديو</a></p>
+    </main>
+
+    <footer class="foot">
+      <nav aria-label="روابط إضافية"><a href='../'>الرئيسية</a><a href='../studio/'>الاستوديو</a><a href='../notice/'>الخصوصية والتراخيص</a></nav>
+      وضوح أداة مستقلة، وما لها علاقة بشركة TikTok.
+    </footer>
+  </div>
+</body>
+</html>

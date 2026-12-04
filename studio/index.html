@@ -1,5 +1,112 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#F4F6F9"><meta name="description" content="استوديو وضوح لتجهيز الفيديو محليًا."><title>الاستوديو — وضوح</title><link rel="stylesheet" href="../site.css"></head>
-<body><div class="wrap"><header class="top"><a aria-label="وضوح، الصفحة الرئيسية" class="brand" href="../"><span class="mark">و</span><b>وضوح</b><small>MAX</small></a><nav class="nav"><a href="../studio/">الاستوديو</a><a href="../guide/">الدليل</a></nav></header>
-<main class="studio-page"><div class="studio-heading"><h1>جهّز مقطعك للرفع</h1><p>اختر فيديو الكاميرا الأصلي، ونجهّزه على جهازك بدون ضغط.</p></div><p class="studio-instruction">على الآيفون اختر الفيديو من «الملفات». إذا كان في الصور: مشاركة ثم «حفظ في الملفات». <a href="../guide/#pick">الشرح بالرسم</a></p><div class="stepbar" aria-label="مراحل التجهيز"><span class="active" id="step-pick">١ اختيار</span><span id="step-prepare">٢ تجهيز</span><span id="step-save">٣ حفظ</span></div>
-<section class="studio-card"><label class="pick-zone" id="pick-zone" for="file-input"><div class="pick-symbol" aria-hidden="true">⇧</div><strong>اختر الفيديو الأصلي</strong><span>من الكاميرا، مو نسخة واتساب أو تيك توك</span></label><input id="file-input" type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/*"><div class="selected-file" id="selected-file"><video id="preview" controls playsinline></video><div class="selected-file-info"><strong id="file-name">—</strong><small id="file-size">—</small><small id="file-state">بانتظار التجهيز</small></div></div><button class="prepare-button" id="process-button" type="button" disabled>جهّز الملف</button><div class="status-box" id="status-box"><div class="status-line"><span id="status-text">جارٍ التجهيز…</span><b id="progress-label">0%</b></div><div class="progress-track"><i id="progress-bar"></i></div><div class="status-error" id="status-error" hidden></div><a class="btn primary save-button" id="download-button" hidden download>احفظ الملف</a></div><p class="trial-note">عندك مقطع واحد مجاني تجرّب فيه وضوح. بعدها تحتاج كود تفعيل. <a href="https://gamenasa.com/كود%20تفعيل%20وضوح/p176282969" target="_blank" rel="noopener">اشترِ كود التفعيل</a></p></section><details class="video-fit"><summary>أي فيديو يناسب؟</summary><ul><li>ملف MOV أو MP4 أصلي من كاميرا الجوال.</li><li>ترميز الصورة HEVC (H.265) أو H.264.</li><li>صوت AAC ستيريو.</li><li>حتى دقة 4K و60 إطار في الثانية.</li><li>حجم أقل من 350 ميجابايت.</li></ul></details><p class="studio-note"><b>المعالجة كلها داخل متصفحك</b><span>الفيديو ما يُرسل لأي خادم. تيك توك يعالج المقطع بعد الرفع، فما نقدر نضمن الجودة اللي يعرضها.</span></p></main><footer class="foot"><nav><a href="../">الرئيسية</a><a href="../guide/">الدليل</a><a href="../notice/">الخصوصية والتراخيص</a></nav><span>وضوح أداة مستقلة لمعالجة ملفاتك داخل المتصفح.</span></footer></div><script type="module" src="../studio.js?build=quality-v2"></script></body></html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#F4F6F9">
+  <meta name="description" content="استوديو وضوح: تجهيز فيديو الكاميرا على جوالك قبل الرفع إلى TikTok.">
+  <title>استوديو وضوح — تجهيز الفيديو</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../site.css?v=12">
+  <script src="../inapp.js?v=1" defer></script>
+  <link rel="icon" type="image/png" sizes="48x48" href="../brand/icon-48.png">
+  <link rel="apple-touch-icon" href="../brand/icon-180.png">
+</head>
+<body>
+  <div class="wrap narrow">
+    <header class="top">
+      <a aria-label='وضوح، الصفحة الرئيسية' class='brand' href='../'><span class="mark focus" aria-hidden="true">و</span><b>وضوح</b><small>MAX</small></a>
+      <nav class="nav" aria-label="روابط الموقع"><a aria-current='page' href='../studio/'>الاستوديو</a><a href='../guide/'>الدليل</a></nav>
+    </header>
+
+    <main>
+      <h1 class="page-title">جهّز مقطعك للرفع</h1>
+      <p class="lead page-lead">اختر فيديو الكاميرا الأصلي، ونجهّزه على جهازك بدون ضغط.</p>
+
+      <section class="panel" aria-live="polite">
+        <ol class="stepbar" aria-label="مراحل التجهيز">
+          <li data-step="1" class="current">اختيار</li>
+          <li data-step="2">تجهيز</li>
+          <li data-step="3">حفظ</li>
+        </ol>
+        <p class="hint">على الآيفون اختر الفيديو من «الملفات». إذا كان في الصور: مشاركة ثم «حفظ في الملفات». <a href='../guide/#pick'>الشرح بالرسم</a></p>
+
+        <label id="dropzone" class="drop focus" for="video-file">
+          <input id="video-file" type="file" accept="video/*,.mov,.mp4,.m4v">
+          <svg class="icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 26V8M12 15l8-8 8 8"/><path d="M8 24v6a3 3 0 0 0 3 3h18a3 3 0 0 0 3-3v-6"/></svg>
+          <b>اختر الفيديو الأصلي</b>
+          <small>من الكاميرا، مو نسخة واتساب أو تيك توك</small>
+        </label>
+
+        <div id="file-card" class="file-card" hidden>
+          <svg class="icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="7" width="26" height="22" rx="4"/><path d="M15 13.5v9l7.5-4.5z" fill="currentColor"/></svg>
+          <div><b id="file-name"></b><small id="file-info"></small></div>
+          <button id="change-file" type="button">تغيير</button>
+        </div>
+        <div id="error" class="notice error" role="alert" hidden></div>
+        <div id="photos-note" class="notice warn" role="alert" hidden><b>هذا الفيديو انضغط قبل ما يوصلنا</b><span>اخترته من «مكتبة الصور»، والآيفون يضغط الفيديو من هناك ويصغّر حجمه. عشان تحافظ على الجودة الأصلية: افتح المقطع في «الصور»، اضغط زر المشاركة ثم «حفظ في الملفات». بعدها اضغط «تغيير»، ثم «تصفح»، واختر المقطع.</span><button id="photos-continue" class="cancel" type="button">الملف أصلي، كمّل</button></div>
+        <div id="max-note" class="notice" hidden><b>قبل التجهيز</b><span>نفحص الفيديو، ثم ننسخ الصورة والإطارات كما هي داخل ملف جاهز للرفع. ما فيه ضغط ولا تصغير. وبعض مشغلات الجوال ما تشغّل صوت الملف الجاهز قبل الرفع، وهذا متوقع.</span></div>
+
+        <div id="license" class="license" hidden>
+          <b id="license-title">فعّل وضوح</b>
+          <span id="license-text">أدخل كود التفعيل اللي وصلك بعد الشراء.</span>
+          <form id="license-form" class="license-form" novalidate>
+            <input id="license-code" type="text" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="WDH-XXXX-XXXX-XXXX-XXXX" aria-label="كود التفعيل">
+            <button id="license-submit" class="btn primary" type="submit">فعّل</button>
+          </form>
+          <small id="license-msg" class="license-msg" role="status"></small>
+          <div class="linkrow"><a id="buy-link" class="chip" rel="noopener" hidden>اشترِ كود التفعيل</a><a id="support-link" class="chip" rel="noopener" hidden>تواصل معنا</a></div>
+        </div>
+
+        <button id="prepare" class="btn primary block" type="button" disabled>جهّز الملف</button>
+        <p id="trial-note" class="trial-note" hidden><span id="trial-text"></span><button id="have-code" type="button">عندي كود</button></p>
+
+        <div id="progress" class="progress" hidden>
+          <b id="progress-title">جاري التجهيز…</b>
+          <span id="progress-detail">خل الصفحة مفتوحة والشاشة شغالة.</span>
+          <div class="bar"><i id="bar-fill"></i></div>
+          <button id="cancel" class="cancel" type="button" hidden>إلغاء التجهيز</button>
+        </div>
+
+        <a id="download" class="btn save block" hidden download>احفظ الملف</a>
+
+        <div id="upload-guide" class="after" hidden>
+          <b>بعد الحفظ، ارفعه من المتصفح بهالطريقة</b>
+          <ol>
+            <li>تأكد إن الملف انحفظ في «الملفات» ← «التنزيلات»، مو في الصور.</li>
+            <li>افتح TikTok Studio في Safari أو Chrome، وفعّل وضع سطح المكتب من قائمة المتصفح.</li>
+            <li>اضغط «اختيار فيديو»، ثم «اختيار ملف» أو «تصفح»، واختر الملف اللي اسمه فيه <span dir="ltr">wudooh</span>. لا تختاره من «مكتبة الصور».</li>
+            <li>انتظر لين يكمل الرفع ١٠٠٪، وانشر بدون إضافة صوت أو مؤثرات أو قص.</li>
+          </ol>
+          <div class="linkrow">
+            <a class="chip" href="https://www.tiktok.com/tiktokstudio/upload" rel="noopener">افتح TikTok Studio</a>
+            <a class='chip' href='../#upload-steps'>الطريقة كاملة</a>
+            <a class='chip' href='../guide/#upload'>الشرح بالرسم</a>
+          </div>
+        </div>
+
+        <details class="specs">
+          <summary>أي فيديو يناسب؟</summary>
+          <ul>
+            <li>ملف MOV أو MP4 أصلي من كاميرا الجوال.</li>
+            <li>ترميز الصورة HEVC (<bdi>H.265</bdi>) أو H.264. الآيفون يصور بهم الاثنين حسب إعداد «التنسيقات» في الكاميرا.</li>
+            <li>صوت AAC ستيريو.</li>
+            <li>لين دقة 4K و60 إطار في الثانية.</li>
+            <li>حجم أقل من 350 ميجابايت.</li>
+          </ul>
+        </details>
+      </section>
+
+      <p class="fine below">المعالجة كلها داخل متصفحك، والفيديو ما يُرسل لأي خادم. تيك توك يعالج المقطع بعد الرفع، فما نقدر نضمن الجودة اللي يعرضها.</p>
+    </main>
+
+    <footer class="foot">
+      <nav aria-label="روابط إضافية"><a href='../'>الرئيسية</a><a href='../guide/'>الدليل</a><a href='../notice/'>الخصوصية والتراخيص</a></nav>
+      وضوح أداة مستقلة، وما لها علاقة بشركة TikTok.
+    </footer>
+  </div>
+  <script type="module" src="../studio.js?v=28"></script>
+</body>
+</html>
