@@ -1,4 +1,4 @@
-import { FFmpeg } from './vendor/ffmpeg/index.js';
+import { FFmpeg } from './vendor/ffmpeg/index.js?build=00f3fe2';
 
 const ffmpeg = new FFmpeg();
 const coreBase = new URL('./vendor/ffmpeg/core/', import.meta.url);
