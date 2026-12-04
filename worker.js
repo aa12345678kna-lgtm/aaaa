@@ -1,6 +1,9 @@
 import { FFmpeg } from './vendor/ffmpeg/index.js';
 
 const ffmpeg = new FFmpeg();
+const coreBase = new URL('./vendor/ffmpeg/core/', import.meta.url);
+const coreURL = new URL('ffmpeg-core.js', coreBase).href;
+const wasmURL = new URL('ffmpeg-core.wasm', coreBase).href;
 const cleanName = (name) => name.toLowerCase().replace(/[^a-z0-9._-]/g, '_') || 'input.mp4';
 
 const send = (message) => self.postMessage(message);
@@ -17,7 +20,7 @@ self.onmessage = async ({ data }) => {
       const value = Math.max(5, Math.min(96, Math.round(progress * 100)));
       send({ type: 'progress', value, message: `FFmpeg يعالج الملف… ${value}%` });
     });
-    await ffmpeg.load();
+    await ffmpeg.load({ coreURL, wasmURL });
     await ffmpeg.writeFile(inputName, input);
     send({ type: 'progress', value: 12, message: 'تم تحميل الملف داخل WASM…' });
 
