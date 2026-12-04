@@ -1,22 +1,21 @@
-import { getCodecSupport } from './mp4-hevc.js';
-
 const $ = (selector) => document.querySelector(selector);
 const fileInput = $('#file-input');
-const dropzone = $('#dropzone');
-const fileMeta = $('#file-meta');
+const pickZone = $('#pick-zone');
+const selectedFileBox = $('#selected-file');
+const preview = $('#preview');
 const fileName = $('#file-name');
 const fileSize = $('#file-size');
 const fileState = $('#file-state');
-const preview = $('#preview');
-const placeholder = $('#preview-placeholder');
-const previewLabel = $('#preview-label');
 const processButton = $('#process-button');
-const downloadButton = $('#download-button');
+const statusBox = $('#status-box');
 const statusText = $('#status-text');
-const statusDot = $('#status-dot');
+const statusError = $('#status-error');
 const progressBar = $('#progress-bar');
-const codecSupport = $('#codec-support');
-const formatSelect = $('#format');
+const progressLabel = $('#progress-label');
+const downloadButton = $('#download-button');
+const stepPick = $('#step-pick');
+const stepPrepare = $('#step-prepare');
+const stepSave = $('#step-save');
 
 let selectedFile = null;
 let previewUrl = null;
@@ -30,26 +29,36 @@ const formatBytes = (bytes) => {
   return `${(bytes / (1024 ** index)).toFixed(index ? 1 : 0)} ${units[index]}`;
 };
 
-const setStatus = (message, state = '') => {
-  statusText.textContent = message;
-  statusDot.className = `status-dot ${state}`.trim();
+const setStep = (active, done = false) => {
+  [stepPick, stepPrepare, stepSave].forEach((step) => step?.classList.remove('active', 'done'));
+  if (active === 1) stepPick?.classList.add(done ? 'done' : 'active');
+  if (active === 2) { stepPick?.classList.add('done'); stepPrepare?.classList.add(done ? 'done' : 'active'); }
+  if (active === 3) { stepPick?.classList.add('done'); stepPrepare?.classList.add('done'); stepSave?.classList.add('active'); }
 };
 
-const setProgress = (value) => {
-  progressBar.style.width = `${Math.max(0, Math.min(100, value))}%`;
+const setProgress = (value, message) => {
+  const safeValue = Math.max(0, Math.min(100, Math.round(value)));
+  progressBar.style.width = `${safeValue}%`;
+  progressLabel.textContent = `${safeValue}%`;
+  if (message) statusText.textContent = message;
 };
 
 const resetOutput = () => {
   if (outputUrl) URL.revokeObjectURL(outputUrl);
   outputUrl = null;
   downloadButton.hidden = true;
+  downloadButton.classList.remove('visible');
   downloadButton.removeAttribute('href');
-  setProgress(0);
+  setProgress(0, 'جاهز للتجهيز');
+  statusError.hidden = true;
+  statusError.textContent = '';
 };
 
 const acceptFile = (file) => {
   if (!file || (!file.type.startsWith('video/') && !file.name.match(/\.(mp4|mov|mkv|webm|avi|m4v)$/i))) {
-    setStatus('الرجاء اختيار ملف فيديو صالح.', 'error');
+    statusBox.classList.add('visible');
+    statusError.hidden = false;
+    statusError.textContent = 'اختر ملف فيديو أصلي بصيغة MP4 أو MOV أو WebM.';
     return;
   }
   selectedFile = file;
@@ -57,40 +66,51 @@ const acceptFile = (file) => {
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   previewUrl = URL.createObjectURL(file);
   preview.src = previewUrl;
-  preview.hidden = false;
-  placeholder.hidden = true;
-  previewLabel.hidden = false;
-  fileMeta.classList.add('visible');
+  selectedFileBox.classList.add('visible');
   fileName.textContent = file.name;
   fileSize.textContent = formatBytes(file.size);
-  fileState.textContent = 'جاهز لـ FFmpeg WASM';
+  fileState.textContent = 'جاهز للتجهيز';
   processButton.disabled = false;
-  setStatus('الملف جاهز. اختر الصيغة ثم ابدأ المعالجة.', 'ready');
+  statusBox.classList.remove('visible');
+  statusError.hidden = true;
+  setStep(1);
+};
+
+const showError = (message) => {
+  statusBox.classList.add('visible');
+  statusError.hidden = false;
+  statusError.textContent = message;
+  fileState.textContent = 'تعذرت المعالجة';
+  processButton.disabled = false;
+  setStep(2);
 };
 
 const finishProcessing = (data) => {
   outputUrl = URL.createObjectURL(new Blob([data.buffer], { type: data.mimeType }));
   downloadButton.href = outputUrl;
-  downloadButton.download = `barhoum-${Date.now()}-${data.fileName}`;
+  downloadButton.download = `barhoum-ready-${Date.now()}-${data.fileName}`;
   downloadButton.hidden = false;
-  fileState.textContent = 'تم تجهيز النسخة بواسطة FFmpeg';
-  setStatus('اكتملت المعالجة. النسخة جاهزة للتنزيل.', 'ready');
+  downloadButton.classList.add('visible');
+  fileState.textContent = 'الملف جاهز للحفظ';
+  statusText.textContent = 'تم تجهيز الملف. اضغط احفظ الملف.';
+  statusError.hidden = true;
   setProgress(100);
   processButton.disabled = false;
+  setStep(3);
 };
 
 const startProcessing = async () => {
   if (!selectedFile || processor) return;
   resetOutput();
   processButton.disabled = true;
-  fileState.textContent = 'قيد المعالجة داخل Worker…';
-  setStatus('جارٍ تجهيز FFmpeg WASM…', 'running');
-  processor = new Worker('./worker.js', { type: 'module' });
+  statusBox.classList.add('visible');
+  fileState.textContent = 'قيد التجهيز…';
+  statusText.textContent = 'جارٍ تشغيل FFmpeg WASM…';
+  statusError.hidden = true;
+  setStep(2);
+  processor = new Worker('../worker.js', { type: 'module' });
   processor.onmessage = ({ data }) => {
-    if (data.type === 'progress') {
-      setProgress(data.value);
-      setStatus(data.message, 'running');
-    }
+    if (data.type === 'progress') setProgress(data.value, data.message);
     if (data.type === 'done') {
       processor.terminate();
       processor = null;
@@ -99,27 +119,26 @@ const startProcessing = async () => {
     if (data.type === 'error') {
       processor.terminate();
       processor = null;
-      processButton.disabled = false;
-      fileState.textContent = 'تعذرت المعالجة';
-      setStatus(`خطأ FFmpeg: ${data.message}`, 'error');
+      showError(`خطأ FFmpeg: ${data.message}`);
     }
   };
   processor.onerror = (error) => {
     processor?.terminate();
     processor = null;
-    processButton.disabled = false;
-    fileState.textContent = 'تعذرت المعالجة';
-    setStatus(`تعذر تشغيل Worker: ${error.message || 'خطأ في الخلفية'}`, 'error');
+    showError(`تعذر تشغيل Worker: ${error.message || 'خطأ في المعالجة الخلفية'}`);
   };
-  const buffer = await selectedFile.arrayBuffer();
-  processor.postMessage({ type: 'process', buffer, fileName: selectedFile.name, format: formatSelect.value === 'webm' ? 'webm' : 'mp4' }, [buffer]);
+  try {
+    const buffer = await selectedFile.arrayBuffer();
+    processor.postMessage({ type: 'process', buffer, fileName: selectedFile.name, format: 'mp4' }, [buffer]);
+  } catch (error) {
+    processor?.terminate();
+    processor = null;
+    showError(`تعذر قراءة الملف: ${error.message}`);
+  }
 };
 
 fileInput.addEventListener('change', (event) => acceptFile(event.target.files[0]));
 processButton.addEventListener('click', startProcessing);
-['dragenter', 'dragover'].forEach((eventName) => dropzone.addEventListener(eventName, (event) => { event.preventDefault(); dropzone.classList.add('dragging'); }));
-['dragleave', 'drop'].forEach((eventName) => dropzone.addEventListener(eventName, (event) => { event.preventDefault(); dropzone.classList.remove('dragging'); }));
-dropzone.addEventListener('drop', (event) => acceptFile(event.dataTransfer.files[0]));
-
-const support = getCodecSupport();
-codecSupport.textContent = support.hevc ? 'HEVC/H.265 مدعوم' : 'FFmpeg يعمل؛ HEVC يعتمد على الملف';
+['dragenter', 'dragover'].forEach((eventName) => pickZone.addEventListener(eventName, (event) => { event.preventDefault(); pickZone.classList.add('dragging'); }));
+['dragleave', 'drop'].forEach((eventName) => pickZone.addEventListener(eventName, (event) => { event.preventDefault(); pickZone.classList.remove('dragging'); }));
+pickZone.addEventListener('drop', (event) => acceptFile(event.dataTransfer.files[0]));

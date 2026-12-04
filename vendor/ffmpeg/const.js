@@ -6,6 +6,8 @@ export const FFmpegEvents = Object.freeze({
 });
 
 export const DEFAULT_FFMPEG_OPTIONS = Object.freeze({
-  log: false,
-  corePath: './vendor/ffmpeg/worker.js',
+  version: '0.12.10',
+  coreURL: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm/ffmpeg-core.js',
+  wasmURL: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm/ffmpeg-core.wasm',
+  workerURL: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm/ffmpeg-core.worker.js',
 });
