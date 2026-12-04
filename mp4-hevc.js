@@ -1,27 +1,17 @@
-export const OUTPUT_FORMATS = Object.freeze({
-  mp4: {
-    extension: 'mp4',
-    mimeType: 'video/mp4',
-    label: 'MP4 · H.264',
-  },
-  webm: {
-    extension: 'webm',
-    mimeType: 'video/webm',
-    label: 'WebM · VP9',
-  },
-});
+const HEVC_CODECS = [
+  'video/mp4; codecs="hvc1.1.6.L93.B0"',
+  'video/mp4; codecs="hev1.1.6.L93.B0"',
+];
+
+const canPlay = (mime) => {
+  const video = document.createElement('video');
+  return video.canPlayType(mime) !== '' || Boolean(window.MediaSource?.isTypeSupported?.(mime));
+};
 
 export const getCodecSupport = () => ({
-  webCodecs: Boolean(window.VideoEncoder && window.VideoDecoder),
-  mediaRecorder: Boolean(window.MediaRecorder),
-  hevcDecode: Boolean(document.createElement('video').canPlayType('video/mp4; codecs="hvc1"')),
-  ffmpegWasm: typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined',
+  hevc: HEVC_CODECS.some(canPlay),
+  wasm: typeof WebAssembly !== 'undefined',
+  worker: typeof Worker !== 'undefined',
 });
 
-export const getOutputFormat = (value = 'mp4') =>
-  OUTPUT_FORMATS[value] || OUTPUT_FORMATS.mp4;
-
-export const makeOutputName = (inputName, format) => {
-  const stem = inputName.replace(/\.[^.]+$/, '').replace(/[^\w\-\u0600-\u06FF]+/g, '-').slice(0, 80) || 'video';
-  return `barhoum-${stem}.${getOutputFormat(format).extension}`;
-};
+export const HEVC_MIME_TYPES = HEVC_CODECS;

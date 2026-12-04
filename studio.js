@@ -1,4 +1,4 @@
-import { getCodecSupport, getOutputFormat, makeOutputName } from './mp4-hevc.js';
+import { getCodecSupport } from './mp4-hevc.js';
 
 const $ = (selector) => document.querySelector(selector);
 const fileInput = $('#file-input');
@@ -17,9 +17,6 @@ const statusDot = $('#status-dot');
 const progressBar = $('#progress-bar');
 const codecSupport = $('#codec-support');
 const formatSelect = $('#format');
-const startInput = $('#start-time');
-const endInput = $('#end-time');
-const qualityInput = $('#quality');
 
 let selectedFile = null;
 let previewUrl = null;
@@ -39,9 +36,7 @@ const setStatus = (message, state = '') => {
 };
 
 const setProgress = (value) => {
-  const progress = Math.max(0, Math.min(100, value));
-  progressBar.style.width = `${progress}%`;
-  progressBar.setAttribute('aria-valuenow', String(progress));
+  progressBar.style.width = `${Math.max(0, Math.min(100, value))}%`;
 };
 
 const resetOutput = () => {
@@ -53,7 +48,7 @@ const resetOutput = () => {
 };
 
 const acceptFile = (file) => {
-  if (!file || (!file.type.startsWith('video/') && !/\.(mp4|mov|m4v|webm|mkv|avi|mpeg|mpg)$/i.test(file.name))) {
+  if (!file || (!file.type.startsWith('video/') && !file.name.match(/\.(mp4|mov|mkv|webm|avi|m4v)$/i))) {
     setStatus('الرجاء اختيار ملف فيديو صالح.', 'error');
     return;
   }
@@ -68,100 +63,63 @@ const acceptFile = (file) => {
   fileMeta.classList.add('visible');
   fileName.textContent = file.name;
   fileSize.textContent = formatBytes(file.size);
-  fileState.textContent = 'جاهز للتحويل';
+  fileState.textContent = 'جاهز لـ FFmpeg WASM';
   processButton.disabled = false;
-  setStatus('الملف جاهز. اختر الإعدادات ثم ابدأ التحويل.', 'ready');
-  endInput.value = '';
-  endInput.placeholder = Number.isFinite(preview.duration) ? preview.duration.toFixed(1) : 'نهاية المقطع';
+  setStatus('الملف جاهز. اختر الصيغة ثم ابدأ المعالجة.', 'ready');
 };
 
-const failProcessing = (message) => {
+const finishProcessing = (data) => {
+  outputUrl = URL.createObjectURL(new Blob([data.buffer], { type: data.mimeType }));
+  downloadButton.href = outputUrl;
+  downloadButton.download = `barhoum-${Date.now()}-${data.fileName}`;
+  downloadButton.hidden = false;
+  fileState.textContent = 'تم تجهيز النسخة بواسطة FFmpeg';
+  setStatus('اكتملت المعالجة. النسخة جاهزة للتنزيل.', 'ready');
+  setProgress(100);
   processButton.disabled = false;
-  fileState.textContent = 'فشل التحويل';
-  setStatus(message || 'تعذر تحويل الملف. تحقق من الصيغة وحاول مجدداً.', 'error');
 };
 
 const startProcessing = async () => {
   if (!selectedFile || processor) return;
-  const start = Number(startInput.value || 0);
-  const end = Number(endInput.value || 0);
-  if (start < 0 || end < 0 || (end > 0 && end <= start)) {
-    setStatus('وقت النهاية يجب أن يكون أكبر من وقت البداية.', 'error');
-    return;
-  }
   resetOutput();
   processButton.disabled = true;
-  fileState.textContent = 'جارٍ التحويل…';
-  setStatus('جارٍ تجهيز محرك التحويل…', 'running');
-  processor = new Worker('../worker.js', { type: 'module' });
+  fileState.textContent = 'قيد المعالجة داخل Worker…';
+  setStatus('جارٍ تجهيز FFmpeg WASM…', 'running');
+  processor = new Worker('./worker.js', { type: 'module' });
   processor.onmessage = ({ data }) => {
-    if (data.type === 'status') {
-      setStatus(data.message, 'running');
-    } else if (data.type === 'progress') {
+    if (data.type === 'progress') {
       setProgress(data.value);
-      setStatus(`جارٍ تحويل الفيديو… ${data.value}%`, 'running');
-    } else if (data.type === 'log') {
-      // FFmpeg diagnostics stay out of the main interface.
-    } else if (data.type === 'complete') {
-      const format = getOutputFormat(data.format);
-      outputUrl = URL.createObjectURL(new Blob([data.buffer], { type: format.mimeType }));
-      downloadButton.href = outputUrl;
-      downloadButton.download = makeOutputName(selectedFile.name, data.format);
-      downloadButton.hidden = false;
-      fileState.textContent = 'اكتمل التحويل';
-      setProgress(100);
-      setStatus(`اكتمل التحويل بنجاح · ${formatBytes(data.size)}`, 'ready');
+      setStatus(data.message, 'running');
+    }
+    if (data.type === 'done') {
+      processor.terminate();
+      processor = null;
+      finishProcessing(data);
+    }
+    if (data.type === 'error') {
+      processor.terminate();
+      processor = null;
       processButton.disabled = false;
-      processor.terminate();
-      processor = null;
-    } else if (data.type === 'error') {
-      processor.terminate();
-      processor = null;
-      failProcessing(data.message);
+      fileState.textContent = 'تعذرت المعالجة';
+      setStatus(`خطأ FFmpeg: ${data.message}`, 'error');
     }
   };
-  processor.onerror = (event) => {
+  processor.onerror = (error) => {
     processor?.terminate();
     processor = null;
-    failProcessing(event.message || 'تعذر تشغيل محرك FFmpeg. افتح الموقع عبر HTTPS وتحقق من اتصال الإنترنت لتحميل المحرك.');
+    processButton.disabled = false;
+    fileState.textContent = 'تعذرت المعالجة';
+    setStatus(`تعذر تشغيل Worker: ${error.message || 'خطأ في الخلفية'}`, 'error');
   };
-  try {
-    const buffer = await selectedFile.arrayBuffer();
-    const extension = selectedFile.name.includes('.') ? selectedFile.name.split('.').pop().toLowerCase() : 'mp4';
-    processor.postMessage({
-      type: 'transcode',
-      file: buffer,
-      inputExtension: extension,
-      format: formatSelect.value,
-      start,
-      end,
-      quality: Number(qualityInput.value),
-    }, [buffer]);
-  } catch (error) {
-    processor?.terminate();
-    processor = null;
-    failProcessing(error.message);
-  }
+  const buffer = await selectedFile.arrayBuffer();
+  processor.postMessage({ type: 'process', buffer, fileName: selectedFile.name, format: formatSelect.value === 'webm' ? 'webm' : 'mp4' }, [buffer]);
 };
 
 fileInput.addEventListener('change', (event) => acceptFile(event.target.files[0]));
 processButton.addEventListener('click', startProcessing);
-['dragenter', 'dragover'].forEach((eventName) => dropzone.addEventListener(eventName, (event) => {
-  event.preventDefault();
-  dropzone.classList.add('dragging');
-}));
-['dragleave', 'drop'].forEach((eventName) => dropzone.addEventListener(eventName, (event) => {
-  event.preventDefault();
-  dropzone.classList.remove('dragging');
-}));
+['dragenter', 'dragover'].forEach((eventName) => dropzone.addEventListener(eventName, (event) => { event.preventDefault(); dropzone.classList.add('dragging'); }));
+['dragleave', 'drop'].forEach((eventName) => dropzone.addEventListener(eventName, (event) => { event.preventDefault(); dropzone.classList.remove('dragging'); }));
 dropzone.addEventListener('drop', (event) => acceptFile(event.dataTransfer.files[0]));
-window.addEventListener('beforeunload', () => {
-  processor?.terminate();
-  if (previewUrl) URL.revokeObjectURL(previewUrl);
-  if (outputUrl) URL.revokeObjectURL(outputUrl);
-});
 
 const support = getCodecSupport();
-codecSupport.textContent = support.ffmpegWasm
-  ? 'FFmpeg WASM جاهز للتحميل · HEVC حسب دعم المحرك'
-  : 'هذا المتصفح لا يدعم WebAssembly Workers';
+codecSupport.textContent = support.hevc ? 'HEVC/H.265 مدعوم' : 'FFmpeg يعمل؛ HEVC يعتمد على الملف';
