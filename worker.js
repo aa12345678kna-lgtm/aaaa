@@ -1,5 +1,5 @@
 import { FFmpeg } from './vendor/ffmpeg/index.js?build=quality-v2';
-import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileSource } from './mp4-hevc.js?build=quality-v2';
+import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileSource } from './mp4-hevc.js?build=barhoum-v1';
 
 const ffmpeg = new FFmpeg();
 const coreBase = new URL('./vendor/ffmpeg/core/', import.meta.url);
@@ -30,7 +30,7 @@ self.onmessage = async ({ data }) => {
     if (direct.standardContainer) {
       const reference = applyReferenceAacTail(direct.bytes);
       send({ type: 'progress', value: 92, message: 'الصورة والإطارات بقيت مثل الأصل…' });
-      finish(reference?.bytes || direct.bytes, 'wudooh-reference.mp4', 'الصورة والإطارات بقيت مثل الأصل.');
+      finish(reference?.bytes || direct.bytes, 'barhoum-reference.mp4', 'الصورة والإطارات بقيت مثل الأصل.');
       return;
     }
 
@@ -44,7 +44,7 @@ self.onmessage = async ({ data }) => {
     inputWritten = true;
     send({ type: 'progress', value: 18, message: 'ننسخ صورة الفيديو كما هي داخل ملف جاهز…' });
 
-    outputName = `wudooh-output-${Date.now()}.mp4`;
+    outputName = `barhoum-output-${Date.now()}.mp4`;
     const args = [
       '-noautorotate', '-i', inputName,
       '-map', '0:v:0', '-map', '0:a?',
@@ -62,7 +62,7 @@ self.onmessage = async ({ data }) => {
     if (!prepared.standardContainer) throw new Error('تعذر ترتيب الملف بصيغة مناسبة للرفع.');
     const reference = applyReferenceAacTail(prepared.bytes);
     send({ type: 'progress', value: 94, message: 'فحص الملف النهائي…' });
-    finish(reference?.bytes || prepared.bytes, 'wudooh-reference.mp4', 'الصورة والإطارات مثل الأصل، والملف جاهز للرفع.');
+    finish(reference?.bytes || prepared.bytes, 'barhoum-reference.mp4', 'الصورة والإطارات مثل الأصل، والملف جاهز للرفع.');
   } catch (error) {
     send({ type: 'error', message: error?.message || 'حدث خطأ غير معروف داخل FFmpeg WASM' });
   } finally {

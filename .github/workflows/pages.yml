@@ -1,4 +1,4 @@
-name: Deploy Wudooh to GitHub Pages
+name: Deploy Barhoum to GitHub Pages
 
 on:
   push:

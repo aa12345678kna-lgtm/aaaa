@@ -290,7 +290,7 @@ export function applyReferenceAacTail(sourceBytes) {
 }
 
 function createToolUserData() {
-  const label = 'WUDOOH browser video preparation';
+  const label = 'BARHOUM browser file preparation';
   if (label.length !== 32) throw new Error('Tool metadata label must remain a fixed 32-byte ASCII value.');
   const replacement = new Uint8Array(117);
   const replacementView = new DataView(replacement.buffer);

@@ -1,5 +1,5 @@
 const $ = selector => document.querySelector(selector);
-import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileSource } from './mp4-hevc.js';
+import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileSource } from './mp4-hevc.js?build=barhoum-v1';
 // v4: الوضع المرجعي صار الأساسي لأنه اللي أعطى أفضل جودة في تجارب الرفع.
 // الوضع العادي باقي للمقارنة فقط عبر studio.html?mode=normal
 const referenceMode = new URLSearchParams(location.search).get('mode') !== 'normal';
@@ -9,7 +9,7 @@ let file, resultUrl, ffmpeg, engineReady, packerReady;
 // v2: حالة التشغيل والإلغاء
 let busy = false, cancelled = false, cancelRun = null, engineGeneration = 0;
 const PREPARE_LABEL = 'جهّز الملف';
-const CANCELLED = 'WUDOOH_CANCELLED';
+const CANCELLED = 'BARHOUM_CANCELLED';
 const SUPPORTED_VIDEO = { hevc: 'HEVC/H.265', avc: 'H.264/AVC' };
 const mb = value => `${(value / 1024 / 1024).toFixed(1)} MB`;
 // v5: أدوات التجهيز تنزل من شبكتين (jsDelivr، وإذا تعطلت unpkg)، وكل ملف
@@ -65,7 +65,7 @@ const within = (promise, milliseconds, message) => new Promise((resolve, reject)
 });
 if (!referenceMode) {
   document.querySelector('#max-note b').textContent = 'الوضع العادي (للمقارنة)';
-  document.querySelector('#max-note span').textContent = 'هذا الوضع بدون لمسة وضوح على الصوت، وموجود بس للمقارنة.';
+  document.querySelector('#max-note span').textContent = 'هذا الوضع بدون لمسة برهوم على الصوت، وموجود بس للمقارنة.';
 }
 
 // v23: الآيفون لما تختار الفيديو من «مكتبة الصور» يضغطه ويعطيه امتداد .mov بحروف صغيرة.
@@ -207,7 +207,7 @@ function offerResult(bytes, message) {
   if (resultUrl) URL.revokeObjectURL(resultUrl);
   resultUrl = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
   download.href = resultUrl;
-  download.download = file.name.replace(/\.(mov|mp4|m4v)$/i, '') + (referenceMode ? '-wudooh-reference.mp4' : '-wudooh-max.mp4');
+  download.download = file.name.replace(/\.(mov|mp4|m4v)$/i, '') + (referenceMode ? '-barhoum-reference.mp4' : '-barhoum-max.mp4');
   title.textContent = 'الملف جاهز';
   detail.textContent = message;
   fill.style.width = '100%';
@@ -248,7 +248,7 @@ prepare.addEventListener('click', async () => {
     direct = null;
     const sourceProfile = await step(inspectSource(file));
     const instance = await step(engine());
-    const inputName = `source-${Date.now()}${file.name.match(/\.[^.]+$/)?.[0] || '.mov'}`, outputName = `wudooh-max-${Date.now()}.mp4`;
+    const inputName = `source-${Date.now()}${file.name.match(/\.[^.]+$/)?.[0] || '.mov'}`, outputName = `barhoum-max-${Date.now()}.mp4`;
     title.textContent = 'جاري التجهيز…';
     detail.textContent = 'ننسخ صورة الفيديو وإطاراته كما هي داخل ملف جاهز للرفع.';
     // v2: نرسل نفس النسخة المقروءة للمحرك بدل قراءة الملف مرة ثانية؛ تنتقل
