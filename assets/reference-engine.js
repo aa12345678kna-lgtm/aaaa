@@ -279,7 +279,12 @@ export async function prepareVideo(file, { onProgress, signal, mode = 'max' } = 
     }
 
     const sourceProfile = await inspectSource(file, onProgress, signal);
-    ffmpeg = await ensureEngine(onProgress, signal, sourceProfile.codec === 'hevc' ? 'camera' : 'single');
+    const hasIsolatedCameraEngine = globalThis.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined';
+    const useCameraEngine = sourceProfile.codec === 'hevc' && hasIsolatedCameraEngine;
+    if (sourceProfile.codec === 'hevc' && !useCameraEngine) {
+      report(onProgress, 'engine-download', 0.12, 'جاري تشغيل مسار HEVC التوافقي…', 'الاستضافة لا توفر العزل المطلوب للمحرك متعدد الخيوط؛ سنستخدم FFmpeg أحادي الخيط وننسخ الصورة الأصلية دون إعادة ضغط.');
+    }
+    ffmpeg = await ensureEngine(onProgress, signal, useCameraEngine ? 'camera' : 'single');
     progressHandler = ({ progress }) => {
       if (Number.isFinite(progress)) {
         report(onProgress, 'convert', Math.min(0.88, Math.max(0.40, 0.40 + progress * 0.47)), 'جاري تجهيز الملف محلياً…', `التقدم ${Math.round(Math.min(1, Math.max(0, progress)) * 100)}٪`);
