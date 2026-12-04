@@ -13,4 +13,7 @@ export default defineConfig({
     host: '0.0.0.0',
     allowedHosts: ['5173-if4v1pcav6wv7ufnzpmen-623a14b3.us5.manus.computer'],
   },
+  preview: {
+    allowedHosts: ['4173-if4v1pcav6wv7ufnzpmen-623a14b3.us5.manus.computer'],
+  },
 });
