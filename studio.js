@@ -1,6 +1,5 @@
 const $ = selector => document.querySelector(selector);
 import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileSource } from './mp4-hevc.js';
-import { canPrepare, mountLicense, recordUse } from './license.js';
 // v4: الوضع المرجعي صار الأساسي لأنه اللي أعطى أفضل جودة في تجارب الرفع.
 // الوضع العادي باقي للمقارنة فقط عبر studio.html?mode=normal
 const referenceMode = new URLSearchParams(location.search).get('mode') !== 'normal';
@@ -64,9 +63,6 @@ const within = (promise, milliseconds, message) => new Promise((resolve, reject)
   const timeout = setTimeout(() => reject(new Error(message)), milliseconds);
   promise.then(value => { clearTimeout(timeout); resolve(value); }, cause => { clearTimeout(timeout); reject(cause); });
 });
-// v5: التجربة المجانية وكود التفعيل (مقفلة للجمهور لين يفتح المتجر).
-const license = mountLicense();
-document.addEventListener('wudooh:licensed', () => { if (file && !busy) prepare.disabled = false; });
 if (!referenceMode) {
   document.querySelector('#max-note b').textContent = 'الوضع العادي (للمقارنة)';
   document.querySelector('#max-note span').textContent = 'هذا الوضع بدون لمسة وضوح على الصوت، وموجود بس للمقارنة.';
@@ -215,9 +211,7 @@ function offerResult(bytes, message) {
   title.textContent = 'الملف جاهز';
   detail.textContent = message;
   fill.style.width = '100%';
-  download.hidden = false; uploadGuide.hidden = false; prepare.textContent = 'تم التجهيز'; setStep(3);
-  // بعد آخر مقطع مجاني ما نفتح نافذة الكود فوق زر الحفظ؛ تنفتح في المرة الجاية.
-  recordUse(); license.render(false);
+  download.hidden = false; uploadGuide.hidden = false; prepare.disabled = false; prepare.textContent = 'جهّز الملف مرة ثانية'; setStep(3);
 }
 
 // v2: زر الإلغاء يوقف العملية فورًا، ويقفل المحرك إذا كان شغالًا.
@@ -233,7 +227,6 @@ cancel.addEventListener('click', () => {
 
 prepare.addEventListener('click', async () => {
   if (!file || busy) return;
-  if (!canPrepare()) { license.open(); document.querySelector('#license-code').focus(); return; }
   busy = true; cancelled = false;
   const cancelSignal = new Promise((_, reject) => { cancelRun = reject; });
   cancelSignal.catch(() => {});

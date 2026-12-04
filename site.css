@@ -190,19 +190,6 @@ figcaption b{display:block;color:var(--ink);margin-bottom:4px}
 .legal h2{font-size:20px;margin-top:28px;margin-bottom:4px}
 .legal ul{margin:6px 0 0;padding-inline-start:22px}
 .legal li{margin:4px 0}
-/* v5: التجربة المجانية وكود التفعيل */
-.license{border:1.5px solid var(--ink);border-radius:var(--r);padding:16px;margin:14px 0;background:var(--card)}
-.license > b{display:block;font-family:var(--display);font-size:20px;line-height:1.4}
-.license > span{display:block;color:var(--muted);margin-top:2px}
-.license-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.license-form .btn{flex:1 0 96px}
-.license-form input{flex:999 1 250px;min-width:0;min-height:52px;padding:0 14px;border:1.5px solid var(--line);border-radius:var(--r);background:#fff;color:var(--ink);font:600 16px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:left}
-.license-form input:focus-visible{outline:3px solid var(--focus);outline-offset:1px;border-color:var(--ink)}
-.license-msg{display:block;min-height:1.4em;margin-top:8px;font-size:14px;color:var(--muted)}
-.license-msg[data-tone="error"]{color:var(--err)}
-.trial-note{margin:10px 0 0;font-size:14px;color:var(--muted);text-align:center}
-.trial-note button{border:0;background:none;color:var(--ink);font:600 14px var(--body);text-decoration:underline;cursor:pointer;padding:6px}
-#buy .actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 12px}
 /* v9: تنبيه متصفح التطبيقات (تيك توك، انستقرام…) */
 .inapp{border:1.5px solid var(--focus);background:#FFF8E6;border-radius:var(--r);padding:14px 16px;margin:4px 0 18px}
 .inapp > b{display:block;font-family:var(--display);font-size:18px;line-height:1.4}
@@ -210,16 +197,6 @@ figcaption b{display:block;color:var(--ink);margin-bottom:4px}
 .inapp-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .inapp-actions .btn{flex:1 0 150px;min-height:46px}
 .inapp > small{display:block;margin-top:8px;color:var(--muted);font-size:13px;text-align:left;word-break:break-all;user-select:all;-webkit-user-select:all}
-/* v9: صفحة إدارة الأكواد */
-.admin-form{display:grid;gap:12px;margin-top:16px}
-.admin-form label{display:grid;gap:6px;font-weight:600}
-.admin-form input{min-height:50px;padding:0 14px;border:1.5px solid var(--line);border-radius:var(--r);background:#fff;color:var(--ink);font:600 16px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:left}
-.admin-form input:focus-visible{outline:3px solid var(--focus);outline-offset:1px;border-color:var(--ink)}
-.admin-ops{display:flex;flex-wrap:wrap;gap:8px}
-.admin-ops .btn{flex:1 0 130px}
-.admin-out{margin-top:16px;padding:14px 16px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);white-space:pre-line}
-.admin-out[data-tone="error"]{background:var(--err-bg);border-color:var(--err);color:var(--err)}
-.admin-out[data-tone="ok"]{background:var(--ok-bg);border-color:var(--ok)}
 
 /* v23: تنبيه الفيديو المختار من «مكتبة الصور» */
 .notice.warn{background:#FFF4D9}
