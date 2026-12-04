@@ -6,10 +6,11 @@ let loadPromise;
 const send = (type, payload = {}, transfer = []) =>
   self.postMessage({ type, ...payload }, transfer);
 
-async function asBlobURL(url, mimeType) {
-  const response = await fetch(url);
-  if (!response.ok) throw new FFmpegError(`تعذر تنزيل مكوّن FFmpeg: ${response.status}`, 'CORE_FETCH_FAILED');
+async function asBlobURL(url, mimeType, label = 'مكوّن FFmpeg') {
+  const response = await fetch(url, { cache: 'force-cache' });
+  if (!response.ok) throw new FFmpegError(`تعذر تنزيل ${label}: HTTP ${response.status} من ${url}`, 'ASSET_FETCH_FAILED');
   const blob = await response.blob();
+  if (!blob.size) throw new FFmpegError(`الملف الذي تم تنزيله فارغ: ${label}`, 'EMPTY_ASSET');
   return URL.createObjectURL(new Blob([blob], { type: mimeType }));
 }
 
@@ -19,9 +20,9 @@ async function getFFmpeg() {
     loadPromise = (async () => {
       send('status', { message: 'جارٍ تحميل محرك FFmpeg WebAssembly لأول مرة…' });
       const [classWorkerURL, coreURL, wasmURL] = await Promise.all([
-        asBlobURL(FFMPEG_CLASS_WORKER_URL, 'text/javascript'),
-        asBlobURL(CORE_JS_URL, 'text/javascript'),
-        asBlobURL(CORE_WASM_URL, 'application/wasm'),
+        asBlobURL(FFMPEG_CLASS_WORKER_URL, 'text/javascript', 'عامل FFmpeg'),
+        asBlobURL(CORE_JS_URL, 'text/javascript', 'ملف محرك FFmpeg'),
+        asBlobURL(CORE_WASM_URL, 'application/wasm', 'ملف WebAssembly'),
       ]);
       const instance = new FFmpeg();
       instance.on('progress', ({ progress }) => {
@@ -74,7 +75,7 @@ self.onmessage = async ({ data }) => {
     send('complete', { buffer, format: data.format, size: buffer.byteLength }, [buffer]);
   } catch (error) {
     send('error', {
-      message: error instanceof Error ? error.message : 'حدث خطأ غير معروف أثناء التحويل.',
+      message: error instanceof Error ? error.message : (typeof error === 'string' ? error : JSON.stringify(error, Object.getOwnPropertyNames(error || {}))),
       code: error?.code || 'TRANSCODE_FAILED',
     });
   } finally {
