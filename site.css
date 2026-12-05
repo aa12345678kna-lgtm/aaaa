@@ -175,8 +175,12 @@ figcaption b{display:block;color:var(--ink);margin-bottom:4px}
 .faq details p{margin:0 0 14px;color:var(--muted)}
 .faq details[open] summary{color:var(--ink)}
 
-@media (max-width:560px){
+@media(max-width:560px){
   .wrap{padding:0 16px}
+  .top{gap:4px}
+  .nav{min-width:0;overflow-x:auto;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .nav a{flex:none;padding:8px 6px;font-size:12px;white-space:nowrap}
   .split{grid-template-columns:1fr;gap:18px}
   figure{grid-template-columns:1fr;justify-items:center;text-align:center}
   .hero .frame{padding:28px 20px 24px}
