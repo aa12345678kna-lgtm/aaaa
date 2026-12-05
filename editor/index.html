@@ -4,91 +4,63 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#F4F6F9">
-  <meta name="description" content="عدّل ألوان الفيديو وشاهد النتيجة فورًا، ثم صدّره من جهازك بإعدادات تناسب تيك توك.">
-  <title>محرر الفيديو — برهوم</title>
+  <meta name="description" content="غيّر معدل بت الفيديو فقط مع الحفاظ على مدته ومقاسه ومعدل إطاراته قدر الإمكان. المعالجة على جهازك.">
+  <title>معدل بت الفيديو — برهوم</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap">
   <link rel="stylesheet" href="../site.css?v=14">
-  <link rel="stylesheet" href="../editor.css?v=2">
+  <link rel="stylesheet" href="../editor.css?v=3">
   <link rel="icon" type="image/png" sizes="48x48" href="../brand/icon-48.png?v=2">
   <link rel="apple-touch-icon" href="../brand/icon-180.png?v=2">
 </head>
 <body>
-  <div class="wrap editor-wrap">
+  <div class="wrap bitrate-wrap">
     <header class="top">
       <a aria-label="برهوم، الصفحة الرئيسية" class="brand" href="../"><span class="mark focus" aria-hidden="true">ب</span><b>برهوم</b><small>MAX</small></a>
-      <nav class="nav" aria-label="روابط الموقع"><a href="../studio/">الاستوديو</a><a aria-current="page" href="./">محرر الفيديو</a><a href="../guide/">الدليل</a></nav>
+      <nav class="nav" aria-label="روابط الموقع"><a href="../studio/">الاستوديو</a><a aria-current="page" href="./">معدل البت</a><a href="../guide/">الدليل</a></nav>
     </header>
     <main>
-      <div class="editor-heading">
-        <div><p class="editor-kicker">محرر برهوم</p><h1 class="page-title">عدّل الفيديو على جوالك</h1><p class="lead">غيّر الألوان وشاهد المعاينة فورًا، ثم صدّر نسخة جديدة بإعداداتك.</p></div>
-        <div class="editor-private"><span aria-hidden="true">●</span><b>المعالجة على جهازك</b><small>الفيديو لا يُرفع إلى أي خادم</small></div>
+      <div class="bitrate-heading">
+        <div><p class="bitrate-kicker">أداة بسيطة</p><h1 class="page-title">غيّر معدل بت الفيديو</h1><p class="lead">اختر معدل البت وأنشئ نسخة جديدة. ما نقصّ الفيديو ولا نغيّر مقاسه أو إطاراته.</p></div>
+        <div class="bitrate-private"><span aria-hidden="true">●</span><b>المعالجة على جهازك</b><small>فيديوك ما ينرفع لأي خادم</small></div>
       </div>
 
-      <section class="panel editor-panel" aria-label="محرر الفيديو">
-        <div class="editor-section-title"><span class="editor-step">١</span><div><h2>اختر الفيديو</h2><p class="fine">MP4 أو MOV. ملفك يبقى على جهازك.</p></div></div>
-        <label id="editor-drop" class="editor-drop focus" for="editor-file"><input id="editor-file" type="file" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v"><span class="editor-drop-icon" aria-hidden="true">＋</span><b>اختر فيديو</b><small>أو اسحب الملف وأفلته هنا</small></label>
-        <div class="editor-file" id="editor-file-card" hidden><div><b id="editor-file-name"></b><small id="editor-file-meta"></small></div><button class="editor-text-button" id="editor-change" type="button">تغيير الفيديو</button></div>
-        <div id="editor-error" class="notice error" role="alert" hidden></div>
+      <section class="panel bitrate-panel" aria-label="تغيير معدل بت الفيديو">
+        <div class="bitrate-step-title"><span class="bitrate-step">١</span><div><h2>اختر الفيديو</h2><p class="fine">MP4 أو MOV. نستخدم المقطع كاملًا.</p></div></div>
+        <label id="bitrate-drop" class="bitrate-drop focus" for="bitrate-file">
+          <input id="bitrate-file" type="file" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v">
+          <span class="bitrate-drop-icon" aria-hidden="true">＋</span><b>اختر فيديو</b><small>أو اسحبه إلى هنا</small>
+        </label>
+        <video id="source-video" playsinline preload="metadata" hidden></video>
+        <div id="bitrate-file-card" class="bitrate-file-card" hidden>
+          <div><b id="bitrate-file-name"></b><small id="bitrate-file-meta"></small></div>
+          <button id="bitrate-change" class="bitrate-text-button" type="button">تغيير الفيديو</button>
+        </div>
+        <div id="bitrate-error" class="notice error" role="alert" hidden></div>
 
-        <section id="editor-workspace" hidden>
-          <div class="editor-section-title editor-title-spaced"><span class="editor-step">٢</span><div><h2>عدّل الألوان</h2><p class="fine">حرّك الشريط لمقارنة الأصل مع النتيجة.</p></div></div>
-          <div class="preview-tools"><div class="segmented" role="group" aria-label="طريقة المعاينة"><button type="button" data-view="wipe" aria-pressed="true">مقارنة بالسحب</button><button type="button" data-view="side" aria-pressed="false">جنبًا إلى جنب</button><button type="button" data-view="after" aria-pressed="false">بعد فقط</button><button type="button" data-view="before" aria-pressed="false">قبل فقط</button></div><button type="button" class="editor-text-button" id="editor-play">▶ تشغيل</button></div>
-          <div class="video-preview" id="video-preview">
-            <video id="preview-before" playsinline preload="metadata" muted></video>
-            <video id="preview-after" playsinline preload="metadata" muted></video>
-            <div class="preview-label preview-label-before">قبل</div><div class="preview-label preview-label-after">بعد</div>
-            <input id="compare-range" class="compare-range" type="range" min="0" max="100" value="50" aria-label="مقدار إظهار المعاينة قبل وبعد">
-          </div>
-          <div class="video-time"><span id="preview-current">٠:٠٠</span><input id="seek-range" type="range" min="0" max="1000" value="0" aria-label="موضع التشغيل"><span id="preview-duration">٠:٠٠</span></div>
-          <div class="trim-panel"><div class="editor-controls-head"><h3>قصّ المدة</h3><span class="fine">اترك النهاية فارغة لاستخدام المقطع كاملًا</span></div><div class="trim-grid"><label class="editor-select"><span>بداية القص (ثانية)</span><input id="trim-start" type="number" min="0" step="0.1" value="0"></label><button type="button" id="trim-set-start" class="editor-text-button">تعيين من موضع التشغيل</button><label class="editor-select"><span>نهاية القص (ثانية)</span><input id="trim-end" type="number" min="0" step="0.1" placeholder="نهاية الفيديو"></label><button type="button" id="trim-set-end" class="editor-text-button">تعيين من موضع التشغيل</button></div></div>
-
-          <div class="editor-controls-head"><h3>إعداد الألوان</h3><button type="button" class="editor-text-button" id="editor-reset">إعادة الضبط</button></div>
-          <p class="fine editor-help">الإعداد المسبق نقطة بداية؛ غيّر شدته أو عدّل كل عنصر يدويًا. نقرتان على شريط تعيد قيمته للصفر.</p>
-          <div class="preset-row" role="group" aria-label="إعدادات الألوان المسبقة">
-            <button type="button" class="preset active" data-preset="none">بدون إعداد</button><button type="button" class="preset" data-preset="warm">Wudooh 1 (تقريبي)</button><button type="button" class="preset" data-preset="vivid">Wudooh 2 (تقريبي)</button><button type="button" class="preset" data-preset="cinema">سينمائي</button>
-          </div>
-          <div class="lut-row"><label class="lut-button">＋ فلتر ألوان من ملف .cube<input id="lut-file" type="file" accept=".cube,text/plain"></label><span id="lut-name" class="fine" hidden></span><button id="lut-remove" class="editor-text-button" type="button" hidden>إزالة الفلتر</button></div>
-          <p class="fine editor-help">تظهر تعديلات الألوان في المعاينة فورًا. ملف LUT يطبّق عند التصدير؛ لا يُرفع الملف إلى خادم.</p>
-          <label class="editor-slider preset-strength"><span>شدّة الإعداد <output id="preset-strength-value">١٠٠٪</output></span><input id="preset-strength" type="range" min="0" max="100" value="100"></label>
-          <div class="color-grid">
-            <label class="editor-slider"><span>الإضاءة <output data-value="brightness">٠</output></span><input data-control="brightness" type="range" min="-50" max="50" value="0" data-default="0"></label>
-            <label class="editor-slider"><span>التباين <output data-value="contrast">٠</output></span><input data-control="contrast" type="range" min="-50" max="50" value="0" data-default="0"></label>
-            <label class="editor-slider"><span>المناطق الساطعة <output data-value="highlights">٠</output></span><input data-control="highlights" type="range" min="-50" max="50" value="0" data-default="0"></label>
-            <label class="editor-slider"><span>الظلال <output data-value="shadows">٠</output></span><input data-control="shadows" type="range" min="-50" max="50" value="0" data-default="0"></label>
-            <label class="editor-slider"><span>التشبع <output data-value="saturation">٠</output></span><input data-control="saturation" type="range" min="-100" max="100" value="0" data-default="0"></label>
-            <label class="editor-slider"><span>الحيوية <output data-value="vibrance">٠</output></span><input data-control="vibrance" type="range" min="-100" max="100" value="0" data-default="0"></label>
-            <label class="editor-slider"><span>حرارة اللون <output data-value="warmth">٠</output></span><input data-control="warmth" type="range" min="-50" max="50" value="0" data-default="0"></label>
-            <label class="editor-slider"><span>الصبغة أخضر/بنفسجي <output data-value="tint">٠</output></span><input data-control="tint" type="range" min="-50" max="50" value="0" data-default="0"></label>
-            <label class="editor-slider"><span>بهتان <output data-value="fade">٠</output></span><input data-control="fade" type="range" min="0" max="100" value="0" data-default="0"></label>
-            <label class="editor-slider"><span>الحدة <output data-value="sharpness">٠</output></span><input data-control="sharpness" type="range" min="0" max="100" value="0" data-default="0"></label>
-          </div>
-
-          <div class="editor-section-title editor-title-spaced"><span class="editor-step">٣</span><div><h2>إعدادات التصدير</h2><p class="fine">سيُعاد ترميز الفيديو بهذه الخيارات. النتيجة قد يختلف حجمها عن الأصل.</p></div></div>
-          <div class="export-grid">
-            <label class="editor-select"><span>الدقة</span><select id="export-resolution"><option value="source" selected>مثل المصدر</option><option value="2160">4K UHD</option><option value="1440">2K QHD</option><option value="1080">Full HD 1080p</option><option value="720">HD 720p</option></select></label>
-            <label class="editor-select"><span>عدد الإطارات</span><select id="export-fps"><option value="source" selected>مثل المصدر</option><option value="24">24 FPS</option><option value="25">25 FPS</option><option value="30">30 FPS</option><option value="48">48 FPS</option><option value="50">50 FPS</option><option value="60">60 FPS</option><option value="90">90 FPS</option><option value="120">120 FPS</option></select></label>
-            <label class="editor-select"><span>اقتصاص الإطار</span><select id="export-aspect"><option value="source" selected>الإطار الأصلي</option><option value="1.7777778">16:9 أفقي</option><option value="0.5625">9:16 عمودي</option><option value="1">1:1 مربع</option><option value="1.3333333">4:3</option></select></label>
-            <label class="editor-select"><span>الترميز</span><select id="export-codec"><option value="h264" selected>H.264 — توافق أوسع</option><option value="hevc">HEVC (H.265) — قد لا يعمل بكل الأجهزة</option></select></label>
-            <label class="editor-select"><span>الصيغة</span><select id="export-format"><option value="mp4" selected>MP4</option><option value="mkv">MKV</option></select></label>
-            <label class="editor-select"><span>نوع التحكم بالجودة</span><select id="quality-mode"><option value="crf" selected>جودة ثابتة</option><option value="bitrate">معدل بت محدد</option></select></label>
-            <label class="editor-slider export-control" id="crf-control"><span>الجودة (CRF) <output id="crf-value">١٨</output></span><input id="export-crf" type="range" min="16" max="30" value="18"><small>رقم أقل = جودة أعلى وحجم أكبر. ١٨–٢٣ مناسب غالبًا.</small></label>
-            <label class="editor-select export-control" id="bitrate-control" hidden><span>معدل البت</span><select id="export-bitrate"><option value="2">2 Mbps — حجم أقل</option><option value="5" selected>5 Mbps — متوازن</option><option value="10">10 Mbps — جودة أعلى</option><option value="20">20 Mbps — حجم أكبر</option></select></label>
-            <label class="editor-select"><span>سرعة الترميز</span><select id="export-speed"><option value="ultrafast">أسرع — حجم أكبر</option><option value="veryfast" selected>سريع</option><option value="medium">متوازن</option><option value="slow">جودة/حجم أفضل — أبطأ</option></select></label>
-          </div>
-          <div class="audio-panel"><div class="editor-controls-head"><h3>صوت الفيديو</h3><span class="fine">اختياري</span></div><div class="export-grid"><label class="editor-select"><span>مسار الصوت</span><select id="audio-mode"><option value="keep" selected>صوت المقطع الأصلي</option><option value="mute">كتم الصوت</option><option value="music">استبدال بموسيقى</option></select></label><label class="editor-select"><span>جودة AAC للصوت</span><select id="audio-bitrate"><option value="192k" selected>192 kbps</option><option value="256k">256 kbps</option><option value="320k">320 kbps</option></select></label></div><div id="music-controls" class="export-grid" hidden><label class="editor-select"><span>ملف الموسيقى</span><input id="music-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac"></label><label class="editor-select"><span>بداية الموسيقى (ثانية)</span><input id="music-start" type="number" min="0" step="0.1" value="0"></label><label class="editor-select"><span>مستوى الصوت (%)</span><input id="music-volume" type="number" min="0" max="200" value="100"></label><label class="editor-select"><span>تلاشي البداية والنهاية (ثانية)</span><input id="music-fade" type="number" min="0" max="10" step="0.1" value="0"></label><label class="editor-check"><input id="music-loop" type="checkbox" checked> كرر الموسيقى حتى نهاية الفيديو</label></div></div>
-          <p class="fine editor-help">التصدير عبر المتصفح يدعم SDR. ميزات HDR والذكاء الاصطناعي المتقدمة تتطلب تطبيقًا يدعمها.</p>
-          <div class="editor-export-note" id="export-summary">MP4 · H.264 · 1080p · جودة ثابتة</div>
-          <button id="editor-export" class="btn primary block editor-export-button" type="button">صدّر الفيديو</button>
-          <div id="export-progress" class="progress" hidden><b id="export-title">جاري تجهيز المحرك…</b><span id="export-detail">اترك الصفحة مفتوحة؛ قد يستغرق التصدير وقتًا على الجوال.</span><div class="bar"><i id="export-bar"></i></div><button id="export-cancel" class="cancel" type="button">إلغاء التصدير</button></div>
-          <a id="editor-download" class="btn save block" hidden download>تنزيل الفيديو المعدّل</a>
-          <p class="fine editor-privacy">تنزيل محرك المعالجة يتم من الإنترنت أول مرة (حوالي ٣١ ميجابايت). الفيديو نفسه لا يغادر جهازك. جرّب مقطعًا قصيرًا أولًا إذا كان هاتفك قديمًا.</p>
-        </section>
+        <div class="bitrate-settings">
+          <div class="bitrate-step-title"><span class="bitrate-step">٢</span><div><h2>اختر معدل البت</h2><p class="fine">كلما زاد الرقم زاد حجم الملف، وقد تتحسن المحافظة على تفاصيل الأصل.</p></div></div>
+          <label class="bitrate-select" for="bitrate-value"><span>معدل البت المستهدف للفيديو</span>
+            <select id="bitrate-value">
+              <option value="2">2 Mbps — حجم أقل</option>
+              <option value="5">5 Mbps — جودة جيدة</option>
+              <option value="10">10 Mbps — جودة أعلى</option>
+              <option value="20" selected>20 Mbps — أعلى خيار وحجم أكبر</option>
+            </select>
+          </label>
+          <div id="bitrate-estimate" class="bitrate-estimate" aria-live="polite">اختر فيديو لعرض تقدير تقريبي لحجم الناتج.</div>
+          <div class="notice warn bitrate-warning"><b>مهم للجودة</b><span>تغيير معدل البت يعيد ترميز الفيديو؛ المعدل الأعلى قد يقلل فقدان الجودة لكنه لا يرجع تفاصيل غير موجودة في الأصل. الناتج H.264، والصوت الأصلي يُنسخ كما هو عند دعم الحاوية.</span></div>
+          <p class="bitrate-preservation">مدة الفيديو كاملة، الدقة، ومعدل الإطارات تبقى مثل المصدر؛ ماكو قص أو اقتصاص أو فلاتر.</p>
+          <button id="bitrate-export" class="btn primary block bitrate-export" type="button" disabled>أنشئ نسخة بمعدل البت المختار</button>
+          <div id="bitrate-progress" class="progress" hidden aria-live="polite"><b id="bitrate-progress-title">جاري تجهيز المحرك…</b><span id="bitrate-progress-detail">المعالجة على هذا الجهاز.</span><div class="bar"><i id="bitrate-progress-bar"></i></div><button id="bitrate-cancel" class="cancel" type="button">إلغاء</button></div>
+          <a id="bitrate-download" class="btn save block" hidden download>تنزيل النسخة الجديدة</a>
+          <p class="fine bitrate-privacy">يُعاد ترميز الفيديو محليًا على جهازك. أول استخدام قد ينزّل محرك معالجة بحجم يقارب ٣١ ميجابايت.</p>
+        </div>
       </section>
     </main>
     <footer class="foot"><nav aria-label="روابط إضافية"><a href="../">الرئيسية</a><a href="../studio/">الاستوديو الأصلي</a><a href="../guide/">الدليل</a><a href="../notice/">الخصوصية والتراخيص</a></nav>برهوم أداة مستقلة، وما لها علاقة بشركة TikTok.</footer>
   </div>
-  <script type="module" src="../editor.js?v=3"></script>
+  <script type="module" src="../editor.js?v=4"></script>
 </body>
 </html>
