@@ -12,6 +12,10 @@ const progress = $('#export-progress');
 const cancelButton = $('#export-cancel');
 const BASES = ['https://cdn.jsdelivr.net/npm/', 'https://unpkg.com/'];
 const CORE = '@ffmpeg/core@0.12.10/dist/esm/';
+const LOCAL_CORE = {
+  [`${CORE}ffmpeg-core.js`]: new URL('./vendor/ffmpeg/core/ffmpeg-core.js', import.meta.url),
+  [`${CORE}ffmpeg-core.wasm`]: new URL('./vendor/ffmpeg/core/ffmpeg-core.wasm', import.meta.url),
+};
 const PINNED = {
   [`${CORE}ffmpeg-core.js`]: '67a48f11645f85439f3fde4f2119042c16b374b910206b7a7a24f342e28dcae3',
   [`${CORE}ffmpeg-core.wasm`]: '9f57947a5bd530d8f00c5b3f2cb2a3492faa7e5d823315342d6a8656d0a6b7b7',
@@ -263,26 +267,30 @@ async function sha256(buffer) {
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
 }
 async function fetchPinned(path, type) {
-  let last = 'source unavailable';
-  for (const base of BASES) {
+  const candidates = [
+    { url: LOCAL_CORE[path], label: 'موقع برهوم' },
+    ...BASES.map(base => ({ url: base + path, label: base })),
+  ].filter(candidate => candidate.url);
+  const errors = [];
+  for (const candidate of candidates) {
     try {
-      const response = await fetch(base + path);
+      const response = await fetch(candidate.url, { cache: 'force-cache' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const bytes = await response.arrayBuffer();
       if (await sha256(bytes) !== PINNED[path]) throw new Error('integrity check failed');
       return URL.createObjectURL(new Blob([bytes], { type }));
-    } catch (e) { last = `${base}: ${e.message}`; }
+    } catch (e) { errors.push(`${candidate.label}: ${e.message}`); }
   }
-  throw new Error(last);
+  throw new Error(errors.join(' | ') || 'source unavailable');
 }
 async function getEngine() {
   if (ffmpeg) return ffmpeg;
   if (enginePromise) return enginePromise;
   enginePromise = (async () => {
     $('#export-title').textContent = 'جاري تنزيل محرك الفيديو…';
-    $('#export-detail').textContent = 'أول مرة فقط: تنزيل محرك المعالجة (حوالي ٣١ ميجابايت).';
+    $('#export-detail').textContent = 'أول مرة فقط: ننزّل المحرك من موقع برهوم (حوالي ٣١ ميجابايت)، مع مصدر احتياطي.';
     $('#export-bar').style.width = '8%';
-    const { FFmpeg } = await import('../vendor/ffmpeg/index.js');
+    const { FFmpeg } = await import('./vendor/ffmpeg/index.js');
     const instance = new FFmpeg();
     instance.on('progress', ({ progress: p }) => {
       if (exporting && Number.isFinite(p)) $('#export-bar').style.width = `${Math.round(10 + clamp(p, 0, 1) * 86)}%`;
@@ -385,7 +393,7 @@ $('#editor-export').addEventListener('click', async () => {
     if (cancelled) return;
     console.error(e);
     let message = 'ما قدرنا نصدّر الفيديو على هذا الجهاز. جرّب مقطعًا أقصر، أو اختر H.264 وجودة ثابتة، وأغلق التطبيقات الأخرى.';
-    if (/integrity|HTTP|source unavailable|fetch/i.test(e.message || '')) message = 'تعذّر تنزيل محرك الفيديو. تحقق من الإنترنت ثم أعد المحاولة.';
+    if (/integrity|HTTP|source unavailable|fetch/i.test(e.message || '')) message = 'تعذّر تنزيل محرك الفيديو من موقع برهوم أو المصدر الاحتياطي. حدّث الصفحة وتأكد من اتصال الإنترنت ثم أعد المحاولة.';
     setError(message);
     writeProgress('تعذّر التصدير', message, 0);
   } finally {
