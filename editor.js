@@ -117,6 +117,7 @@ function useFile(next) {
   file = next; sourceUrl = URL.createObjectURL(next); resultUrl = '';
   before.src = sourceUrl; after.src = sourceUrl;
   after.dataset.exported = 'false';
+  $('#trim-start').value = '0'; $('#trim-end').value = '';
   before.load(); after.load();
   $('#editor-file-name').textContent = next.name;
   $('#editor-file-meta').textContent = `${(next.size / 1024 / 1024).toFixed(1)} MB`;
@@ -189,12 +190,25 @@ before.addEventListener('timeupdate', () => {
   $('#preview-current').textContent = fmtTime(before.currentTime);
   $('#preview-duration').textContent = fmtTime(before.duration);
 });
+before.addEventListener('loadedmetadata', () => {
+  if ($('#export-aspect').value === 'source' && before.videoWidth && before.videoHeight) preview.style.aspectRatio = `${before.videoWidth} / ${before.videoHeight}`;
+});
 after.addEventListener('timeupdate', () => syncPlayback(after, before));
 $('#seek-range').addEventListener('input', e => {
   if (!before.duration) return;
   const time = Number(e.target.value) / 1000 * before.duration;
   before.currentTime = time; after.currentTime = time;
 });
+$('#trim-set-start').addEventListener('click', () => { $('#trim-start').value = before.currentTime.toFixed(1); });
+$('#trim-set-end').addEventListener('click', () => { $('#trim-end').value = before.currentTime.toFixed(1); });
+$('#export-aspect').addEventListener('change', () => {
+  const ratio = Number($('#export-aspect').value);
+  preview.style.aspectRatio = Number.isFinite(ratio) ? String(ratio) : '16 / 9';
+  preview.classList.toggle('preview-cropped', $('#export-aspect').value !== 'source');
+  updateExportSummary();
+});
+$('#audio-mode').addEventListener('change', () => { $('#music-controls').hidden = $('#audio-mode').value !== 'music'; updateExportSummary(); });
+['audio-bitrate','music-start','music-volume','music-fade','music-loop'].forEach(id => $(`#${id}`).addEventListener('change', updateExportSummary));
 $('#quality-mode').addEventListener('change', () => {
   const rate = $('#quality-mode').value === 'bitrate';
   $('#crf-control').hidden = rate; $('#bitrate-control').hidden = !rate;
@@ -207,7 +221,9 @@ function updateExportSummary() {
   const res = $('#export-resolution').selectedOptions[0].textContent;
   const fps = $('#export-fps').value === 'source' ? 'معدل المصدر' : `${$('#export-fps').value} FPS`;
   const quality = $('#quality-mode').value === 'crf' ? `جودة ثابتة CRF ${$('#export-crf').value}` : `${$('#export-bitrate').value} Mbps`;
-  $('#export-summary').textContent = `${$('#export-format').value.toUpperCase()} · ${codec} · ${res} · ${fps} · ${quality}`;
+  const aspect = $('#export-aspect').value === 'source' ? 'الإطار الأصلي' : $('#export-aspect').selectedOptions[0].textContent;
+  const audio = $('#audio-mode').value === 'mute' ? 'بدون صوت' : $('#audio-mode').value === 'music' ? 'موسيقى بديلة' : `الصوت الأصلي AAC ${$('#audio-bitrate').value}`;
+  $('#export-summary').textContent = `${$('#export-format').value.toUpperCase()} · ${codec} · ${res} · ${fps} · ${aspect} · ${quality} · ${audio}`;
 }
 function ffmpegFilter(v, width, height) {
   const filters = [];
@@ -232,9 +248,11 @@ function ffmpegFilter(v, width, height) {
     filters.push(`unsharp=5:5:${amount.toFixed(2)}:5:5:0`);
   }
   if (lutFile) filters.push("lut3d=file='barhoum-user-lut.cube':interp=tetrahedral");
+  const aspect = Number($('#export-aspect').value);
+  if (Number.isFinite(aspect) && aspect > 0) filters.push(`crop='trunc(min(iw,ih*${aspect})/2)*2':'trunc(min(ih,iw/${aspect})/2)*2'`);
   if (width && height) {
     const maxHeight = Number($('#export-resolution').value);
-    if (Number.isFinite(maxHeight)) filters.push(`scale='if(gte(iw,ih),min(iw,${maxHeight}),-2)':'if(gte(iw,ih),-2,min(ih,${maxHeight}))'`);
+    if (Number.isFinite(maxHeight)) filters.push(`scale='if(gte(iw,ih),min(iw,${maxHeight}*iw/ih),min(iw,${maxHeight}))':'if(gte(iw,ih),-2,min(ih,${maxHeight}*ih/iw))'`);
   }
   const fps = $('#export-fps').value;
   if (fps !== 'source') filters.push(`fps=${fps}`);
@@ -294,6 +312,12 @@ cancelButton.addEventListener('click', () => {
 });
 $('#editor-export').addEventListener('click', async () => {
   if (!file || exporting) return;
+  try { await waitForMetadata(before); } catch { return setError('تعذّر قراءة بيانات الفيديو. جرّب ملفًا آخر بصيغة MP4 أو MOV.'); }
+  const trimStart = Number($('#trim-start').value || 0);
+  const trimEndValue = $('#trim-end').value.trim();
+  const trimEnd = trimEndValue ? Number(trimEndValue) : before.duration;
+  if (!Number.isFinite(trimStart) || trimStart < 0 || !Number.isFinite(trimEnd) || trimEnd <= trimStart || (before.duration && trimEnd > before.duration + 0.05)) return setError('تحقق من وقت بداية ونهاية القص، ويجب أن تكون النهاية بعد البداية وضمن مدة الفيديو.');
+  if ($('#audio-mode').value === 'music' && !$('#music-file').files?.[0]) return setError('اختر ملف الموسيقى قبل التصدير.');
   exporting = true; cancelled = false;
   clearError(); progress.hidden = false; download.hidden = true;
   $('#editor-export').disabled = true;
@@ -305,17 +329,38 @@ $('#editor-export').addEventListener('click', async () => {
     writeProgress('جاري قراءة الفيديو…', 'قد يستغرق تحميل الملف بعض الوقت على الجوال.', 10);
     const extension = /\.mov$/i.test(file.name) ? 'mov' : 'mp4';
     const inputName = `barhoum-source-${Date.now()}.${extension}`;
+    const musicFile = $('#audio-mode').value === 'music' ? $('#music-file').files[0] : null;
+    const musicExtension = musicFile?.name.match(/\.[a-z0-9]{1,8}$/i)?.[0] || '.mp3';
+    const musicName = `barhoum-music-${Date.now()}${musicExtension}`;
     const outputFormat = $('#export-format').value;
     const outputName = `barhoum-edited-${Date.now()}.${outputFormat}`;
     await engine.writeFile(inputName, new Uint8Array(await file.arrayBuffer()));
+    if (musicFile) await engine.writeFile(musicName, new Uint8Array(await musicFile.arrayBuffer()));
     if (lutFile) await engine.writeFile('barhoum-user-lut.cube', new Uint8Array(await lutFile.arrayBuffer()));
     const vals = activeValues();
     const filters = ffmpegFilter(vals, before.videoWidth, before.videoHeight);
-    const args = ['-hide_banner', '-i', inputName, '-map', '0:v:0', '-map', '0:a?', '-vf', filters, '-c:v', $('#export-codec').value === 'hevc' ? 'libx265' : 'libx264'];
+    const duration = trimEnd - trimStart;
+    const args = ['-hide_banner', '-ss', trimStart.toFixed(3), '-i', inputName];
+    if (musicFile) {
+      if ($('#music-loop').checked) args.push('-stream_loop', '-1');
+      args.push('-ss', String(Math.max(0, Number($('#music-start').value) || 0)), '-i', musicName);
+    }
+    args.push('-t', duration.toFixed(3), '-map', '0:v:0', '-vf', filters, '-c:v', $('#export-codec').value === 'hevc' ? 'libx265' : 'libx264');
+    const audioMode = $('#audio-mode').value;
+    if (audioMode === 'keep') args.push('-map', '0:a?', '-c:a', 'aac', '-b:a', $('#audio-bitrate').value);
+    else if (audioMode === 'mute') args.push('-an');
+    else {
+      const volume = clamp(Number($('#music-volume').value) || 0, 0, 200) / 100;
+      const fade = clamp(Number($('#music-fade').value) || 0, 0, Math.min(10, duration / 2));
+      const audioFilters = [`volume=${volume.toFixed(2)}`];
+      if (fade > 0) audioFilters.push(`afade=t=in:st=0:d=${fade.toFixed(2)}`, `afade=t=out:st=${Math.max(0, duration - fade).toFixed(2)}:d=${fade.toFixed(2)}`);
+      audioFilters.push(`apad=pad_dur=${duration.toFixed(3)}`, `atrim=0:${duration.toFixed(3)}`);
+      args.push('-map', '1:a:0', '-af', audioFilters.join(','), '-c:a', 'aac', '-b:a', $('#audio-bitrate').value);
+    }
     if ($('#quality-mode').value === 'crf') args.push('-crf', $('#export-crf').value);
     else args.push('-b:v', `${$('#export-bitrate').value}M`, '-maxrate', `${$('#export-bitrate').value}M`, '-bufsize', `${Number($('#export-bitrate').value) * 2}M`);
     const speed = $('#export-speed').value;
-    args.push('-preset', speed, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k');
+    args.push('-preset', speed, '-pix_fmt', 'yuv420p');
     if (outputFormat === 'mp4') args.push('-movflags', '+faststart');
     args.push('-f', outputFormat === 'mkv' ? 'matroska' : 'mp4', outputName);
     writeProgress('جاري تصدير الفيديو…', 'خل الصفحة مفتوحة حتى ينتهي الترميز.', 12);
@@ -331,7 +376,7 @@ $('#editor-export').addEventListener('click', async () => {
     download.download = file.name.replace(/\.(mov|mp4|m4v)$/i, '') + `-barhoum.${outputFormat}`;
     download.hidden = false;
     writeProgress('اكتمل التصدير', `حجم الملف الجديد ${(data.length / 1024 / 1024).toFixed(1)} MB.`, 100);
-    try { await engine.deleteFile(inputName); await engine.deleteFile(outputName); if (lutFile) await engine.deleteFile('barhoum-user-lut.cube'); } catch {}
+    try { await engine.deleteFile(inputName); await engine.deleteFile(outputName); if (musicFile) await engine.deleteFile(musicName); if (lutFile) await engine.deleteFile('barhoum-user-lut.cube'); } catch {}
     const exportedUrl = resultUrl;
     after.pause(); after.src = exportedUrl; after.load();
     after.dataset.exported = 'true'; after.style.filter = 'none';

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap">
   <link rel="stylesheet" href="../site.css?v=14">
-  <link rel="stylesheet" href="../editor.css?v=1">
+  <link rel="stylesheet" href="../editor.css?v=2">
   <link rel="icon" type="image/png" sizes="48x48" href="../brand/icon-48.png?v=2">
   <link rel="apple-touch-icon" href="../brand/icon-180.png?v=2">
 </head>
@@ -34,7 +34,7 @@
 
         <section id="editor-workspace" hidden>
           <div class="editor-section-title editor-title-spaced"><span class="editor-step">٢</span><div><h2>عدّل الألوان</h2><p class="fine">حرّك الشريط لمقارنة الأصل مع النتيجة.</p></div></div>
-          <div class="preview-tools"><div class="segmented" role="group" aria-label="طريقة المعاينة"><button type="button" data-view="wipe" aria-pressed="true">مقارنة بالسحب</button><button type="button" data-view="after" aria-pressed="false">بعد فقط</button><button type="button" data-view="before" aria-pressed="false">قبل فقط</button></div><button type="button" class="editor-text-button" id="editor-play">▶ تشغيل</button></div>
+          <div class="preview-tools"><div class="segmented" role="group" aria-label="طريقة المعاينة"><button type="button" data-view="wipe" aria-pressed="true">مقارنة بالسحب</button><button type="button" data-view="side" aria-pressed="false">جنبًا إلى جنب</button><button type="button" data-view="after" aria-pressed="false">بعد فقط</button><button type="button" data-view="before" aria-pressed="false">قبل فقط</button></div><button type="button" class="editor-text-button" id="editor-play">▶ تشغيل</button></div>
           <div class="video-preview" id="video-preview">
             <video id="preview-before" playsinline preload="metadata" muted></video>
             <video id="preview-after" playsinline preload="metadata" muted></video>
@@ -42,11 +42,12 @@
             <input id="compare-range" class="compare-range" type="range" min="0" max="100" value="50" aria-label="مقدار إظهار المعاينة قبل وبعد">
           </div>
           <div class="video-time"><span id="preview-current">٠:٠٠</span><input id="seek-range" type="range" min="0" max="1000" value="0" aria-label="موضع التشغيل"><span id="preview-duration">٠:٠٠</span></div>
+          <div class="trim-panel"><div class="editor-controls-head"><h3>قصّ المدة</h3><span class="fine">اترك النهاية فارغة لاستخدام المقطع كاملًا</span></div><div class="trim-grid"><label class="editor-select"><span>بداية القص (ثانية)</span><input id="trim-start" type="number" min="0" step="0.1" value="0"></label><button type="button" id="trim-set-start" class="editor-text-button">تعيين من موضع التشغيل</button><label class="editor-select"><span>نهاية القص (ثانية)</span><input id="trim-end" type="number" min="0" step="0.1" placeholder="نهاية الفيديو"></label><button type="button" id="trim-set-end" class="editor-text-button">تعيين من موضع التشغيل</button></div></div>
 
           <div class="editor-controls-head"><h3>إعداد الألوان</h3><button type="button" class="editor-text-button" id="editor-reset">إعادة الضبط</button></div>
           <p class="fine editor-help">الإعداد المسبق نقطة بداية؛ غيّر شدته أو عدّل كل عنصر يدويًا. نقرتان على شريط تعيد قيمته للصفر.</p>
           <div class="preset-row" role="group" aria-label="إعدادات الألوان المسبقة">
-            <button type="button" class="preset active" data-preset="none">بدون إعداد</button><button type="button" class="preset" data-preset="warm">برهوم دافئ</button><button type="button" class="preset" data-preset="vivid">برهوم حيوي</button><button type="button" class="preset" data-preset="cinema">سينمائي</button>
+            <button type="button" class="preset active" data-preset="none">بدون إعداد</button><button type="button" class="preset" data-preset="warm">Wudooh 1 (تقريبي)</button><button type="button" class="preset" data-preset="vivid">Wudooh 2 (تقريبي)</button><button type="button" class="preset" data-preset="cinema">سينمائي</button>
           </div>
           <div class="lut-row"><label class="lut-button">＋ فلتر ألوان من ملف .cube<input id="lut-file" type="file" accept=".cube,text/plain"></label><span id="lut-name" class="fine" hidden></span><button id="lut-remove" class="editor-text-button" type="button" hidden>إزالة الفلتر</button></div>
           <p class="fine editor-help">تظهر تعديلات الألوان في المعاينة فورًا. ملف LUT يطبّق عند التصدير؛ لا يُرفع الملف إلى خادم.</p>
@@ -66,8 +67,9 @@
 
           <div class="editor-section-title editor-title-spaced"><span class="editor-step">٣</span><div><h2>إعدادات التصدير</h2><p class="fine">سيُعاد ترميز الفيديو بهذه الخيارات. النتيجة قد يختلف حجمها عن الأصل.</p></div></div>
           <div class="export-grid">
-            <label class="editor-select"><span>الدقة</span><select id="export-resolution"><option value="source">مثل المصدر</option><option value="2160">4K UHD</option><option value="1440">2K QHD</option><option value="1080" selected>Full HD 1080p</option><option value="720">HD 720p</option></select></label>
-            <label class="editor-select"><span>عدد الإطارات</span><select id="export-fps"><option value="source" selected>مثل المصدر</option><option value="24">24 FPS</option><option value="25">25 FPS</option><option value="30">30 FPS</option><option value="48">48 FPS</option><option value="50">50 FPS</option><option value="60">60 FPS</option></select></label>
+            <label class="editor-select"><span>الدقة</span><select id="export-resolution"><option value="source" selected>مثل المصدر</option><option value="2160">4K UHD</option><option value="1440">2K QHD</option><option value="1080">Full HD 1080p</option><option value="720">HD 720p</option></select></label>
+            <label class="editor-select"><span>عدد الإطارات</span><select id="export-fps"><option value="source" selected>مثل المصدر</option><option value="24">24 FPS</option><option value="25">25 FPS</option><option value="30">30 FPS</option><option value="48">48 FPS</option><option value="50">50 FPS</option><option value="60">60 FPS</option><option value="90">90 FPS</option><option value="120">120 FPS</option></select></label>
+            <label class="editor-select"><span>اقتصاص الإطار</span><select id="export-aspect"><option value="source" selected>الإطار الأصلي</option><option value="1.7777778">16:9 أفقي</option><option value="0.5625">9:16 عمودي</option><option value="1">1:1 مربع</option><option value="1.3333333">4:3</option></select></label>
             <label class="editor-select"><span>الترميز</span><select id="export-codec"><option value="h264" selected>H.264 — توافق أوسع</option><option value="hevc">HEVC (H.265) — قد لا يعمل بكل الأجهزة</option></select></label>
             <label class="editor-select"><span>الصيغة</span><select id="export-format"><option value="mp4" selected>MP4</option><option value="mkv">MKV</option></select></label>
             <label class="editor-select"><span>نوع التحكم بالجودة</span><select id="quality-mode"><option value="crf" selected>جودة ثابتة</option><option value="bitrate">معدل بت محدد</option></select></label>
@@ -75,6 +77,7 @@
             <label class="editor-select export-control" id="bitrate-control" hidden><span>معدل البت</span><select id="export-bitrate"><option value="2">2 Mbps — حجم أقل</option><option value="5" selected>5 Mbps — متوازن</option><option value="10">10 Mbps — جودة أعلى</option><option value="20">20 Mbps — حجم أكبر</option></select></label>
             <label class="editor-select"><span>سرعة الترميز</span><select id="export-speed"><option value="ultrafast">أسرع — حجم أكبر</option><option value="veryfast" selected>سريع</option><option value="medium">متوازن</option><option value="slow">جودة/حجم أفضل — أبطأ</option></select></label>
           </div>
+          <div class="audio-panel"><div class="editor-controls-head"><h3>صوت الفيديو</h3><span class="fine">اختياري</span></div><div class="export-grid"><label class="editor-select"><span>مسار الصوت</span><select id="audio-mode"><option value="keep" selected>صوت المقطع الأصلي</option><option value="mute">كتم الصوت</option><option value="music">استبدال بموسيقى</option></select></label><label class="editor-select"><span>جودة AAC للصوت</span><select id="audio-bitrate"><option value="192k" selected>192 kbps</option><option value="256k">256 kbps</option><option value="320k">320 kbps</option></select></label></div><div id="music-controls" class="export-grid" hidden><label class="editor-select"><span>ملف الموسيقى</span><input id="music-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac"></label><label class="editor-select"><span>بداية الموسيقى (ثانية)</span><input id="music-start" type="number" min="0" step="0.1" value="0"></label><label class="editor-select"><span>مستوى الصوت (%)</span><input id="music-volume" type="number" min="0" max="200" value="100"></label><label class="editor-select"><span>تلاشي البداية والنهاية (ثانية)</span><input id="music-fade" type="number" min="0" max="10" step="0.1" value="0"></label><label class="editor-check"><input id="music-loop" type="checkbox" checked> كرر الموسيقى حتى نهاية الفيديو</label></div></div>
           <p class="fine editor-help">التصدير عبر المتصفح يدعم SDR. ميزات HDR والذكاء الاصطناعي المتقدمة تتطلب تطبيقًا يدعمها.</p>
           <div class="editor-export-note" id="export-summary">MP4 · H.264 · 1080p · جودة ثابتة</div>
           <button id="editor-export" class="btn primary block editor-export-button" type="button">صدّر الفيديو</button>
@@ -86,6 +89,6 @@
     </main>
     <footer class="foot"><nav aria-label="روابط إضافية"><a href="../">الرئيسية</a><a href="../studio/">الاستوديو الأصلي</a><a href="../guide/">الدليل</a><a href="../notice/">الخصوصية والتراخيص</a></nav>برهوم أداة مستقلة، وما لها علاقة بشركة TikTok.</footer>
   </div>
-  <script type="module" src="../editor.js?v=1"></script>
+  <script type="module" src="../editor.js?v=2"></script>
 </body>
 </html>
