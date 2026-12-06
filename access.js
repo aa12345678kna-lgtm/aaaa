@@ -1,5 +1,5 @@
 (() => {
-  const ACCESS_CODE = 'BH-2026-7391';
+  const ACCESS_CODE = '83917462058';
   const STORAGE_KEY = 'barhoum_access_granted_v1';
   const doc = document;
   const root = doc.documentElement;
@@ -28,7 +28,7 @@
         <h1 id="access-title">أدخل رمز الدخول</h1>
         <p class="access-copy">اكتب الرمز المخصص لك حتى تفتح الموقع.</p>
         <label class="access-label" for="access-code">رمز الدخول</label>
-        <input id="access-code" class="access-input" name="code" type="password" inputmode="text" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="BH-2026-••••" required>
+        <input id="access-code" class="access-input" name="code" type="password" inputmode="numeric" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="•••••••••••" required>
         <p class="access-error" role="alert" aria-live="polite"></p>
         <button class="access-submit" type="submit">دخول</button>
       </form>`;
