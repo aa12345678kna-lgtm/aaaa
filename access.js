@@ -1,5 +1,5 @@
 (() => {
-  const ACCESS_CODE = '839174620581';
+  const ACCESS_CODE = 'lbrahem54321';
   const REQUIRE_CODE_TO_OPEN_STUDIO = true;
   const TRIAL_KEY = 'barhoum_trial_used_v2';
   const LICENSE_KEY = 'barhoum_access_granted_v2';
