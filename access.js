@@ -1,5 +1,5 @@
 (() => {
-  const ACCESS_CODE = '83917462058';
+  const ACCESS_CODE = '839174620581';
   const TRIAL_KEY = 'barhoum_trial_used_v2';
   const LICENSE_KEY = 'barhoum_access_granted_v2';
   const LEGACY_LICENSE_KEY = 'barhoum_access_granted_v1';
