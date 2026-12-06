@@ -2,15 +2,12 @@
   const ACCESS_CODE = 'lbrahem54321';
   const REQUIRE_CODE_TO_OPEN_SITE = true;
   const TRIAL_KEY = 'barhoum_trial_used_v2';
-  const LICENSE_KEY = 'barhoum_access_granted_v2';
-  const LEGACY_LICENSE_KEY = 'barhoum_access_granted_v1';
   const doc = document;
   const scriptBase = new URL('.', doc.currentScript.src);
 
   // الموقع مقفل من البداية ولا تظهر محتوياته قبل إدخال كود التفعيل.
-  let storedLicense = null;
-  try { storedLicense = localStorage.getItem(LICENSE_KEY); } catch (_) {}
-  if (REQUIRE_CODE_TO_OPEN_SITE && storedLicense !== 'yes') doc.documentElement.classList.add('access-required');
+  let unlocked = false;
+  if (REQUIRE_CODE_TO_OPEN_SITE) doc.documentElement.classList.add('access-required');
 
   const read = key => {
     try { return localStorage.getItem(key); } catch (_) { return null; }
@@ -19,10 +16,8 @@
     try { localStorage.setItem(key, value); return true; } catch (_) { return false; }
   };
 
-  // Preserve access for people who already activated the previous site-wide gate.
-  if (read(LEGACY_LICENSE_KEY) === 'yes') write(LICENSE_KEY, 'yes');
-
-  const isUnlocked = () => read(LICENSE_KEY) === 'yes';
+  // التفعيل مؤقت لهذه الزيارة فقط، ولا يُحفظ بعد تحديث الصفحة.
+  const isUnlocked = () => unlocked;
   const trialUsed = () => read(TRIAL_KEY) === 'yes';
   const refreshStatus = () => {
     const box = doc.querySelector('#access-status');
@@ -86,10 +81,7 @@
           input.select();
           return;
         }
-        if (!write(LICENSE_KEY, 'yes')) {
-          error.textContent = 'تعذر حفظ التفعيل في هذا المتصفح. فعّل التخزين ثم حاول مرة ثانية.';
-          return;
-        }
+        unlocked = true;
         doc.documentElement.classList.remove('access-required');
         closeCodeDialog();
         refreshStatus();
