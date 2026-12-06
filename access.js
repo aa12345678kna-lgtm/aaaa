@@ -1,16 +1,16 @@
 (() => {
   const ACCESS_CODE = 'lbrahem54321';
-  const REQUIRE_CODE_TO_OPEN_STUDIO = true;
+  const REQUIRE_CODE_TO_OPEN_SITE = true;
   const TRIAL_KEY = 'barhoum_trial_used_v2';
   const LICENSE_KEY = 'barhoum_access_granted_v2';
   const LEGACY_LICENSE_KEY = 'barhoum_access_granted_v1';
   const doc = document;
   const scriptBase = new URL('.', doc.currentScript.src);
 
-  // صفحة الاستوديو مقفلة من البداية؛ تبقى الصفحة الرئيسية والدليل مفتوحين.
+  // الموقع مقفل من البداية ولا تظهر محتوياته قبل إدخال كود التفعيل.
   let storedLicense = null;
   try { storedLicense = localStorage.getItem(LICENSE_KEY); } catch (_) {}
-  if (REQUIRE_CODE_TO_OPEN_STUDIO && storedLicense !== 'yes') doc.documentElement.classList.add('access-required');
+  if (REQUIRE_CODE_TO_OPEN_SITE && storedLicense !== 'yes') doc.documentElement.classList.add('access-required');
 
   const read = key => {
     try { return localStorage.getItem(key); } catch (_) { return null; }
@@ -59,10 +59,10 @@
     if (!gate) {
       gate = doc.createElement('div');
       gate.className = 'access-gate';
-      if (REQUIRE_CODE_TO_OPEN_STUDIO) gate.classList.add('required');
+      if (REQUIRE_CODE_TO_OPEN_SITE) gate.classList.add('required');
       gate.innerHTML = `
         <section class="access-card" role="dialog" aria-modal="true" aria-labelledby="access-title">
-          <button class="access-close" type="button" aria-label="إغلاق" ${REQUIRE_CODE_TO_OPEN_STUDIO ? 'hidden' : ''}>×</button>
+          <button class="access-close" type="button" aria-label="إغلاق" ${REQUIRE_CODE_TO_OPEN_SITE ? 'hidden' : ''}>×</button>
           <img class="access-logo" src="${new URL('brand/logo.svg', scriptBase).href}" alt="" width="64" height="64">
           <p class="access-kicker">برهوم</p>
           <h1 id="access-title">أدخل كود التفعيل</h1>
@@ -107,7 +107,7 @@
   };
 
   function closeCodeDialog() {
-    if (REQUIRE_CODE_TO_OPEN_STUDIO && !isUnlocked()) return;
+    if (REQUIRE_CODE_TO_OPEN_SITE && !isUnlocked()) return;
     if (gate) gate.hidden = true;
     doc.querySelector('#activate-code')?.focus({ preventScroll: true });
   }
@@ -129,7 +129,7 @@
   const initialize = () => {
     doc.querySelector('#activate-code')?.addEventListener('click', openCodeDialog);
     refreshStatus();
-    if (REQUIRE_CODE_TO_OPEN_STUDIO && !isUnlocked()) openCodeDialog();
+    if (REQUIRE_CODE_TO_OPEN_SITE && !isUnlocked()) openCodeDialog();
   };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', initialize, { once: true });
   else initialize();
