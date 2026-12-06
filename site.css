@@ -30,6 +30,7 @@ img,svg{max-width:100%}
 /* الترويسة */
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(16px + env(safe-area-inset-top)) 0 16px}
 .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none}
+.brand-logo{display:block;width:44px;height:44px;flex:none;border-radius:13px;box-shadow:0 5px 12px -8px #121B2B}
 .brand b{font:700 22px/1 var(--display)}
 .brand small{font:600 11px/1 var(--body);color:var(--focus-ink);border:1px solid #F1D9A6;background:#FFF7E6;border-radius:6px;padding:4px 6px}
 .mark{display:inline-grid;place-items:center;width:38px;height:38px;font:700 22px/1 var(--display);padding-bottom:4px}
@@ -184,7 +185,7 @@ figcaption b{display:block;color:var(--ink);margin-bottom:4px}
   .split{grid-template-columns:1fr;gap:18px}
   figure{grid-template-columns:1fr;justify-items:center;text-align:center}
   .hero .frame{padding:28px 20px 24px}
-  .brand small{display:none}
+  .brand small{display:none}.brand-logo{width:36px;height:36px;border-radius:11px}
 }
 @media (prefers-reduced-motion:reduce){
   .snap::before{animation:none}
@@ -208,7 +209,7 @@ figcaption b{display:block;color:var(--ink);margin-bottom:4px}
 .notice.warn .cancel{margin:8px 0 0;padding:8px 0;color:var(--ink)}
 
 
-/* v26: روابط الشبكات الاجتماعية ضمن ترويسة الموقع */
+/* v27: شعار برهوم وروابط الشبكات الاجتماعية ضمن الترويسة */
 .top-links{display:flex;align-items:center;gap:8px}
 .header-social{display:flex;align-items:center;gap:4px;flex:none}
 .header-social-link{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);text-decoration:none;transition:background .16s ease,transform .16s ease}
