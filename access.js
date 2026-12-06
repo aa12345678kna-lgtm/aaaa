@@ -39,7 +39,11 @@
     input.focus({ preventScroll: true });
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      if (input.value.trim() !== ACCESS_CODE) {
+      const normalizedCode = input.value.trim()
+        .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+        .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+        .replace(/\s+/g, '');
+      if (normalizedCode !== ACCESS_CODE) {
         error.textContent = 'الرمز غير صحيح. تأكد منه وحاول مرة ثانية.';
         input.setAttribute('aria-invalid', 'true');
         input.select();
