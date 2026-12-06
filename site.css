@@ -23,6 +23,8 @@ body{margin:0;color:var(--ink);font:400 16px/1.75 var(--body);background:var(--p
 a{color:inherit}
 img,svg{max-width:100%}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+.skip-link{position:absolute;top:-100px;right:16px;z-index:20;padding:8px 14px;border-radius:0 0 10px 10px;background:var(--ink);color:#fff;text-decoration:none;font-size:14px}
+.skip-link:focus{top:0}
 
 .wrap{width:min(100%,760px);margin:0 auto;padding:0 20px}
 .wrap.narrow{width:min(100%,640px)}
@@ -79,7 +81,17 @@ h3{font-size:18px;line-height:1.5;margin:0;font-weight:600}
 /* الصفحة الرئيسية */
 .hero{padding:40px 0 48px}
 .hero .frame{padding:34px 26px 30px;margin:0 -6px}
+.eyebrow{display:flex;align-items:center;gap:8px;margin:0 0 14px;color:var(--focus-ink);font-size:14px;font-weight:600}
+.status-dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px var(--ok-bg)}
 .hero .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.trust-row{display:flex;flex-wrap:wrap;gap:0;margin-top:30px;padding-top:18px;border-top:1px solid var(--line)}
+.trust-row span{display:flex;flex:1 1 30%;flex-direction:column;gap:1px;min-width:125px;padding:0 16px;border-inline-start:1px solid var(--line)}
+.trust-row span:first-child{padding-inline-start:0;border-inline-start:0}
+.trust-row b{font-size:14px}.trust-row small{color:var(--muted);font-size:12px}
+.quick-proof{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 12px}
+.quick-proof article{display:flex;gap:12px;align-items:flex-start;padding:17px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+.quick-proof h2{font-size:17px;line-height:1.45;margin:0 0 3px}.quick-proof p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
+.proof-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:#FFF4D9;color:var(--focus-ink);font-size:22px;font-weight:700}
 .section{padding:40px 0;border-top:1px solid var(--line)}
 .section > h2{margin-bottom:6px}
 .section > .muted{margin:0 0 22px}
@@ -185,6 +197,8 @@ figcaption b{display:block;color:var(--ink);margin-bottom:4px}
   .split{grid-template-columns:1fr;gap:18px}
   figure{grid-template-columns:1fr;justify-items:center;text-align:center}
   .hero .frame{padding:28px 20px 24px}
+  .trust-row{gap:14px}.trust-row span{flex-basis:calc(50% - 7px);padding:0;border-inline-start:0}.trust-row span:last-child{flex-basis:100%}
+  .quick-proof{grid-template-columns:1fr}
   .brand small{display:none}.brand-logo{width:36px;height:36px;border-radius:11px}
 }
 @media (prefers-reduced-motion:reduce){
