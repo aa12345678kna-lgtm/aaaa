@@ -208,14 +208,12 @@ figcaption b{display:block;color:var(--ink);margin-bottom:4px}
 .notice.warn .cancel{margin:8px 0 0;padding:8px 0;color:var(--ink)}
 
 
-/* v25: بطاقة تواصل منسجمة مع لوحة ألوان برهوم */
-.social-follow{position:relative;overflow:hidden;margin:34px 0 0;padding:30px 22px;border:1px solid #26324A;border-radius:20px;background:linear-gradient(140deg,#121B2B 0%,#26324A 100%);text-align:center;box-shadow:0 14px 34px -24px #121B2B}
-.social-follow::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:#8996AA}
-.social-follow h2{margin:0 0 5px;font:700 22px/1.4 var(--display);color:#fff}
-.social-follow-links{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:20px}
-.social-follow-link{display:grid;place-items:center;width:58px;height:58px;border:1px solid #DCE2EA;border-radius:16px;background:#fff;color:#121B2B;box-shadow:0 3px 0 #0B1220;text-decoration:none;transition:transform .18s ease,background .18s ease}
-.social-follow-link:hover{transform:translateY(-3px);background:#E8ECF2}
-.social-follow-link svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.social-follow-link:last-child svg{fill:currentColor;stroke:none}
-@media(max-width:560px){.social-follow{margin-top:28px;padding:24px 16px;border-radius:16px}.social-follow-link{width:54px;height:54px;border-radius:14px}}
-@media(prefers-reduced-motion:reduce){.social-follow-link{transition:none}}
+/* v26: روابط الشبكات الاجتماعية ضمن ترويسة الموقع */
+.top-links{display:flex;align-items:center;gap:8px}
+.header-social{display:flex;align-items:center;gap:4px;flex:none}
+.header-social-link{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);text-decoration:none;transition:background .16s ease,transform .16s ease}
+.header-social-link:hover{background:#E8ECF2;transform:translateY(-1px)}
+.header-social-link svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.header-social-link:last-child svg{fill:currentColor;stroke:none}
+@media(max-width:560px){.top-links{gap:3px}.header-social{gap:2px}.header-social-link{width:30px;height:30px;border-radius:9px}.header-social-link svg{width:16px;height:16px}}
+@media(prefers-reduced-motion:reduce){.header-social-link{transition:none}}
