@@ -206,3 +206,16 @@ figcaption b{display:block;color:var(--ink);margin-bottom:4px}
 .notice.warn{background:#FFF4D9}
 .notice.warn span{color:#5C4A1E}
 .notice.warn .cancel{margin:8px 0 0;padding:8px 0;color:var(--ink)}
+
+
+/* v24: شريط تابعنا على، مستوحى من بطاقة المستخدم */
+.social-follow{position:relative;isolation:isolate;overflow:hidden;margin:34px -20px 0;padding:34px 20px 28px;background:#f2efc5;text-align:center}
+.social-follow::before{content:"";position:absolute;z-index:-1;top:10px;left:0;right:0;height:15px;background:#171717}
+.social-follow h2{margin:0 0 20px;font:700 21px/1.4 var(--display);color:#171717}
+.social-follow-links{display:flex;justify-content:center;align-items:center;gap:22px}
+.social-follow-link{display:grid;place-items:center;width:96px;height:96px;border:5px solid #171717;border-radius:50%;background:#fffdf3;color:#353535;box-shadow:3px 5px 0 #171717;text-decoration:none;transition:transform .18s ease,background .18s ease}
+.social-follow-link:hover{transform:translateY(-3px);background:#fff}
+.social-follow-link svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.social-follow-link:last-child svg{fill:currentColor;stroke:none}
+@media(max-width:560px){.social-follow{margin-inline:-16px;padding-inline:16px}.social-follow-links{gap:20px}.social-follow-link{width:84px;height:84px;border-width:4px}.social-follow-link svg{width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){.social-follow-link{transition:none}}
