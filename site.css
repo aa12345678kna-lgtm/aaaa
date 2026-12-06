@@ -1,0 +1,264 @@
+/* برهوم — هوية موحدة لكل الصفحات
+   الفكرة: إطار التركيز في الكاميرا (الزوايا الصفراء) يحدد الشي المهم في كل صفحة. */
+:root{
+  --paper:#F4F6F9;
+  --card:#FFFFFF;
+  --ink:#121B2B;
+  --muted:#586477;
+  --line:#DCE2EA;
+  --focus:#EFA300;
+  --focus-ink:#8A5A00;
+  --ok:#0B7F57;
+  --ok-bg:#E6F4EE;
+  --err:#A12338;
+  --err-bg:#FBECEE;
+  --display:"Readex Pro",Tahoma,sans-serif;
+  --body:"Readex Pro",system-ui,-apple-system,Tahoma,sans-serif;
+  --r:14px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--paper);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:400 16px/1.75 var(--body);background:var(--paper)}
+a{color:inherit}
+img,svg{max-width:100%}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+.skip-link{position:absolute;top:-100px;right:16px;z-index:20;padding:8px 14px;border-radius:0 0 10px 10px;background:var(--ink);color:#fff;text-decoration:none;font-size:14px}
+.skip-link:focus{top:0}
+
+.wrap{width:min(100%,760px);margin:0 auto;padding:0 20px}
+.wrap.narrow{width:min(100%,640px)}
+
+/* الترويسة */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(16px + env(safe-area-inset-top)) 0 16px}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none}
+.brand-logo{display:block;width:44px;height:44px;flex:none;border-radius:13px;box-shadow:0 5px 12px -8px #121B2B}
+.brand b{font:700 22px/1 var(--display)}
+.brand small{font:600 11px/1 var(--body);color:var(--focus-ink);border:1px solid #F1D9A6;background:#FFF7E6;border-radius:6px;padding:4px 6px}
+.mark{display:inline-grid;place-items:center;width:38px;height:38px;font:700 22px/1 var(--display);padding-bottom:4px}
+.nav{display:flex;gap:4px}
+.nav a{font-size:14px;font-weight:500;text-decoration:none;padding:8px 12px;border-radius:10px;color:var(--muted)}
+.nav a:hover{background:#E8ECF2;color:var(--ink)}
+.nav a[aria-current="page"]{color:var(--ink);background:#E8ECF2}
+
+/* إطار التركيز: أربع زوايا مرسومة بخلفيات، بدون صور */
+.focus{position:relative}
+.focus::before{content:"";position:absolute;inset:0;pointer-events:none;
+  --c:var(--focus);--l:22px;--w:3px;
+  background:
+    linear-gradient(var(--c),var(--c)) top right/var(--l) var(--w),
+    linear-gradient(var(--c),var(--c)) top right/var(--w) var(--l),
+    linear-gradient(var(--c),var(--c)) top left/var(--l) var(--w),
+    linear-gradient(var(--c),var(--c)) top left/var(--w) var(--l),
+    linear-gradient(var(--c),var(--c)) bottom right/var(--l) var(--w),
+    linear-gradient(var(--c),var(--c)) bottom right/var(--w) var(--l),
+    linear-gradient(var(--c),var(--c)) bottom left/var(--l) var(--w),
+    linear-gradient(var(--c),var(--c)) bottom left/var(--w) var(--l);
+  background-repeat:no-repeat;transition:inset .25s ease}
+.mark.focus::before{--l:9px;--w:2.5px}
+/* الحركة الوحيدة في الصفحة: الإطار "يضبط التركيز" مرة وحدة عند الفتح */
+.snap::before{animation:snap .7s cubic-bezier(.2,.9,.2,1) .15s both}
+@keyframes snap{from{inset:-14px;opacity:0}60%{opacity:1}to{inset:0;opacity:1}}
+
+/* الخطوط والعناوين */
+h1,h2{font-family:var(--display);font-weight:700;margin:0}
+h1{font-size:clamp(34px,9vw,52px);line-height:1.3}
+h2{font-size:26px;line-height:1.4}
+h3{font-size:18px;line-height:1.5;margin:0;font-weight:600}
+.lead{font-size:18px;color:var(--muted);margin:14px 0 0;max-width:34em}
+.muted{color:var(--muted)}
+.fine{font-size:14px;color:var(--muted)}
+
+/* الأزرار */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:var(--r);border:1.5px solid var(--ink);font:600 16px/1 var(--body);text-decoration:none;cursor:pointer;transition:background .15s,color .15s}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.primary:hover{background:#26324A}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.ghost:hover{background:#E8ECF2}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.block{width:100%}
+
+/* الصفحة الرئيسية */
+.hero{padding:40px 0 48px}
+.hero .frame{padding:34px 26px 30px;margin:0 -6px}
+.eyebrow{display:flex;align-items:center;gap:8px;margin:0 0 14px;color:var(--focus-ink);font-size:14px;font-weight:600}
+.status-dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px var(--ok-bg)}
+.hero .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.trust-row{display:flex;flex-wrap:wrap;gap:0;margin-top:30px;padding-top:18px;border-top:1px solid var(--line)}
+.trust-row span{display:flex;flex:1 1 30%;flex-direction:column;gap:1px;min-width:125px;padding:0 16px;border-inline-start:1px solid var(--line)}
+.trust-row span:first-child{padding-inline-start:0;border-inline-start:0}
+.trust-row b{font-size:14px}.trust-row small{color:var(--muted);font-size:12px}
+.quick-proof{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 12px}
+.quick-proof article{display:flex;gap:12px;align-items:flex-start;padding:17px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+.quick-proof h2{font-size:17px;line-height:1.45;margin:0 0 3px}.quick-proof p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
+.proof-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:#FFF4D9;color:var(--focus-ink);font-size:22px;font-weight:700}
+.section{padding:40px 0;border-top:1px solid var(--line)}
+.section > h2{margin-bottom:6px}
+.section > .muted{margin:0 0 22px}
+
+/* الخطوات المرقمة (تسلسل فعلي) */
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps > li{counter-increment:s;position:relative;padding:0 52px 22px 0}
+.steps > li:last-child{padding-bottom:0}
+.steps > li::before{content:counter(s,arabic-indic);position:absolute;right:0;top:0;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:#fff;font:600 16px/1 var(--body)}
+.steps > li:not(:last-child)::after{content:"";position:absolute;right:17.5px;top:42px;bottom:6px;width:1.5px;background:var(--line)}
+.steps h3{padding-top:4px}
+.steps p{margin:4px 0 0;color:var(--muted)}
+
+/* يسوي / ما يسوي */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.split h3{margin-bottom:8px}
+.ticks{list-style:none;margin:0;padding:0}
+.ticks li{position:relative;padding:6px 26px 6px 0}
+.ticks li::before{position:absolute;right:0;top:6px;font-weight:700}
+.ticks.yes li::before{content:"✓";color:var(--ok)}
+.ticks.no li::before{content:"✕";color:var(--err)}
+
+.linkrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:14px;font-weight:500;text-decoration:none}
+.chip:hover{border-color:var(--ink)}
+
+.foot{padding:30px 0 calc(30px + env(safe-area-inset-bottom));font-size:13px;color:var(--muted);border-top:1px solid var(--line);margin-top:40px}
+.foot nav{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:8px}
+.foot a{color:var(--muted)}
+
+/* الاستوديو */
+.page-title{font-size:clamp(30px,8vw,40px);margin-top:14px}
+.page-lead{margin-bottom:22px}
+.below{margin-top:18px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 1px 0 #E3E8EF,0 18px 40px -24px #1A2A4566}
+.stepbar{list-style:none;display:flex;gap:6px;margin:0 0 18px;padding:0;font-size:14px}
+.stepbar li{flex:1;text-align:center;padding:8px 4px 10px;color:var(--muted);border-bottom:3px solid var(--line);transition:border-color .2s,color .2s}
+.stepbar li.current{color:var(--ink);font-weight:600;border-color:var(--focus)}
+.stepbar li.done{color:var(--ink);border-color:var(--ink)}
+.hint{margin:0 0 14px;font-size:14px;color:var(--muted)}
+.hint a{color:var(--ink);font-weight:500}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:168px;padding:24px 18px;border-radius:12px;background:#F7F9FC;text-align:center;cursor:pointer}
+.drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.drop .icon{width:40px;height:40px;margin-bottom:6px}
+.drop b{font-size:18px}
+.drop small{font-size:14px;color:var(--muted)}
+.drop:hover::before,.drop.dragging::before{inset:10px}
+.drop:focus-within{outline:3px solid var(--focus);outline-offset:3px}
+.file-card{display:flex;align-items:center;gap:12px;padding:14px 4px 4px}
+.file-card .icon{flex:none;width:36px;height:36px}
+.file-card div{min-width:0;flex:1}
+.file-card b,.file-card small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-card small{font-size:13px;color:var(--muted)}
+.file-card button{border:0;background:none;color:var(--ink);font:600 15px var(--body);text-decoration:underline;cursor:pointer;padding:8px}
+.notice{border-radius:12px;padding:12px 14px;margin:14px 0;font-size:15px;background:#F2F5F9}
+.notice b{display:block;font-weight:600}
+.notice span{display:block;color:var(--muted)}
+.notice.error{background:var(--err-bg);color:var(--err)}
+#prepare{margin-top:16px}
+.progress{padding:18px 2px 2px}
+.progress b{display:block;font-weight:600}
+.progress span{display:block;font-size:14px;color:var(--muted);margin:4px 0 12px}
+.bar{height:8px;border-radius:99px;background:#E6EAF0;overflow:hidden}
+.bar i{display:block;height:100%;width:2%;background:var(--focus);transition:width .3s}
+.cancel{display:block;margin:14px auto 0;border:0;background:none;color:var(--muted);font:500 15px var(--body);text-decoration:underline;cursor:pointer;padding:8px}
+.cancel:disabled{opacity:.5;cursor:default}
+.save{margin-top:16px;background:var(--ok);border-color:var(--ok);color:#fff}
+.save:hover{background:#096B49}
+.after{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.after > b{display:block;font-weight:600;margin-bottom:10px}
+.after ol{margin:0;padding:0 20px 0 0;color:var(--muted);list-style:arabic-indic}
+.after li{padding:2px 0}
+.after .linkrow{margin-top:14px}
+.specs{margin-top:18px;border-top:1px solid var(--line);padding-top:6px}
+.specs summary{cursor:pointer;font-weight:600;padding:10px 0;list-style-position:inside}
+.specs ul{margin:0 0 8px;padding:0 20px 0 0;color:var(--muted);font-size:15px}
+
+/* الدليل */
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 6px}
+.guide-section{padding:36px 0 8px;border-top:1px solid var(--line);margin-top:28px;scroll-margin-top:16px}
+.guide-section > h2{margin-bottom:12px}
+.guide-section h3{margin:22px 0 8px}
+.guide-section ol,.guide-section ul{padding:0 22px 0 0;margin:0}
+.guide-section ol{list-style:arabic-indic}
+.guide-section li{padding:3px 0}
+.guide-section p{margin:8px 0}
+.label{font-weight:600;color:var(--ink);background:#FFF4D9;border-radius:6px;padding:1px 6px;white-space:nowrap}
+figure{margin:22px 0;display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:center}
+figure svg{width:200px;height:auto;display:block}
+figcaption{font-size:15px;color:var(--muted)}
+figcaption b{display:block;color:var(--ink);margin-bottom:4px}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;font-weight:600;padding:14px 0;list-style-position:inside}
+.faq details p{margin:0 0 14px;color:var(--muted)}
+.faq details[open] summary{color:var(--ink)}
+
+@media(max-width:560px){
+  .wrap{padding:0 16px}
+  .top{gap:4px}
+  .nav{min-width:0;overflow-x:auto;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .nav a{flex:none;padding:8px 6px;font-size:12px;white-space:nowrap}
+  .split{grid-template-columns:1fr;gap:18px}
+  figure{grid-template-columns:1fr;justify-items:center;text-align:center}
+  .hero .frame{padding:28px 20px 24px}
+  .trust-row{gap:14px}.trust-row span{flex-basis:calc(50% - 7px);padding:0;border-inline-start:0}.trust-row span:last-child{flex-basis:100%}
+  .quick-proof{grid-template-columns:1fr}
+  .brand small{display:none}.brand-logo{width:36px;height:36px;border-radius:11px}
+}
+@media (prefers-reduced-motion:reduce){
+  .snap::before{animation:none}
+  .focus::before,.stepbar li,.bar i{transition:none}
+}
+/* v5: صفحة التراخيص */
+.legal h2{font-size:20px;margin-top:28px;margin-bottom:4px}
+.legal ul{margin:6px 0 0;padding-inline-start:22px}
+.legal li{margin:4px 0}
+/* v9: تنبيه متصفح التطبيقات (تيك توك، انستقرام…) */
+.inapp{border:1.5px solid var(--focus);background:#FFF8E6;border-radius:var(--r);padding:14px 16px;margin:4px 0 18px}
+.inapp > b{display:block;font-family:var(--display);font-size:18px;line-height:1.4}
+.inapp > span{display:block;margin-top:2px;font-size:15px}
+.inapp-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.inapp-actions .btn{flex:1 0 150px;min-height:46px}
+.inapp > small{display:block;margin-top:8px;color:var(--muted);font-size:13px;text-align:left;word-break:break-all;user-select:all;-webkit-user-select:all}
+
+/* v23: تنبيه الفيديو المختار من «مكتبة الصور» */
+.notice.warn{background:#FFF4D9}
+.notice.warn span{color:#5C4A1E}
+.notice.warn .cancel{margin:8px 0 0;padding:8px 0;color:var(--ink)}
+
+
+/* v27: شعار برهوم وروابط الشبكات الاجتماعية ضمن الترويسة */
+.top-links{display:flex;align-items:center;gap:8px}
+.header-social{display:flex;align-items:center;gap:4px;flex:none}
+.header-social-link{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);text-decoration:none;transition:background .16s ease,transform .16s ease}
+.header-social-link:hover{background:#E8ECF2;transform:translateY(-1px)}
+.header-social-link svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.header-social-link:last-child svg{fill:currentColor;stroke:none}
+@media(max-width:560px){.top-links{gap:3px}.header-social{gap:2px}.header-social-link{width:30px;height:30px;border-radius:9px}.header-social-link svg{width:16px;height:16px}}
+@media(prefers-reduced-motion:reduce){.header-social-link{transition:none}}
+
+/* v28: شاشة رمز دخول الموقع */
+html.access-required,html.access-required body{min-height:100%;overflow:hidden}
+html.access-required body>*:not(.access-gate){visibility:hidden!important}
+.access-gate{position:fixed;z-index:2147483000;inset:0;display:grid;place-items:center;overflow:auto;padding:24px;background:rgba(244,246,249,.98);visibility:visible!important}
+.access-card{width:min(100%,420px);padding:30px 26px 26px;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:0 24px 70px -38px #121B2B;text-align:center}
+.access-logo{display:block;width:64px;height:64px;margin:0 auto 12px;border-radius:18px}
+.access-kicker{margin:0;color:var(--focus-ink);font-size:13px;font-weight:600}
+.access-card h1{margin:3px 0 4px;font-size:27px}
+.access-copy{margin:0 0 22px;color:var(--muted);font-size:15px}
+.access-label{display:block;margin-bottom:7px;text-align:right;font-size:14px;font-weight:600}
+.access-input{display:block;width:100%;height:54px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:#F7F9FC;color:var(--ink);font:600 19px/1 var(--body);letter-spacing:.06em;text-align:left;direction:ltr}
+.access-input:focus{outline:3px solid #EFA30066;border-color:var(--focus)}
+.access-input[aria-invalid="true"]{border-color:var(--err)}
+.access-error{min-height:22px;margin:8px 0 6px;color:var(--err);font-size:13px;text-align:right}
+.access-submit{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--ink);color:#fff;font:600 16px/1 var(--body);cursor:pointer}
+.access-submit:hover{background:#26324A}
+@media(max-width:560px){.access-gate{padding:18px}.access-card{padding:26px 20px 22px;border-radius:18px}}
+
+/* حالة التجربة المجانية والترخيص داخل الاستوديو */
+.notice.access-status{margin:16px 0 0}
+.notice.access-status.info{background:#F2F5F9}
+.notice.access-status.warn{background:#FFF4D9}
+.notice.access-status.success{background:var(--ok-bg);color:var(--ok)}
+.notice.access-status.success span{color:#315E4C}
+.access-activate{margin:2px auto 0}
+.access-close{position:absolute;top:10px;left:12px;width:38px;height:38px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:400 28px/1 var(--body);cursor:pointer}
+.access-gate.required .access-card{padding-top:34px}
+.access-gate.required .access-close{display:none}
+.access-card{position:relative}

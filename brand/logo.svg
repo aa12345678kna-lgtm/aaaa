@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title">
+  <title id="title">شعار برهوم لتجهيز الفيديو</title>
+  <rect width="96" height="96" rx="24" fill="#121B2B"/>
+  <g fill="none" stroke="#EFA300" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17 34V21q0-4 4-4h13M62 17h13q4 0 4 4v13M79 62v13q0 4-4 4H62M34 79H21q-4 0-4-4V62"/>
+  </g>
+  <circle cx="48" cy="48" r="22" fill="#FFFFFF"/>
+  <path d="M44 35.5a2 2 0 0 0-3 1.7v21.6a2 2 0 0 0 3 1.7l18-10.8a2 2 0 0 0 0-3.4z" fill="#121B2B"/>
+</svg>
