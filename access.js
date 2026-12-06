@@ -1,5 +1,5 @@
 (() => {
-  const ACCESS_CODE = 'lbrahem54321';
+  const ACCESS_CODE = '569569569569';
   const REQUIRE_CODE_TO_OPEN_SITE = true;
   const TRIAL_KEY = 'barhoum_trial_used_v2';
   const doc = document;
