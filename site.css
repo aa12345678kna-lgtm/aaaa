@@ -218,3 +218,21 @@ figcaption b{display:block;color:var(--ink);margin-bottom:4px}
 .header-social-link:last-child svg{fill:currentColor;stroke:none}
 @media(max-width:560px){.top-links{gap:3px}.header-social{gap:2px}.header-social-link{width:30px;height:30px;border-radius:9px}.header-social-link svg{width:16px;height:16px}}
 @media(prefers-reduced-motion:reduce){.header-social-link{transition:none}}
+
+/* v28: شاشة رمز دخول الموقع */
+html.access-required,html.access-required body{min-height:100%;overflow:hidden}
+html.access-required body>*:not(.access-gate){visibility:hidden!important}
+.access-gate{position:fixed;z-index:2147483000;inset:0;display:grid;place-items:center;overflow:auto;padding:24px;background:rgba(244,246,249,.98);visibility:visible!important}
+.access-card{width:min(100%,420px);padding:30px 26px 26px;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:0 24px 70px -38px #121B2B;text-align:center}
+.access-logo{display:block;width:64px;height:64px;margin:0 auto 12px;border-radius:18px}
+.access-kicker{margin:0;color:var(--focus-ink);font-size:13px;font-weight:600}
+.access-card h1{margin:3px 0 4px;font-size:27px}
+.access-copy{margin:0 0 22px;color:var(--muted);font-size:15px}
+.access-label{display:block;margin-bottom:7px;text-align:right;font-size:14px;font-weight:600}
+.access-input{display:block;width:100%;height:54px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:#F7F9FC;color:var(--ink);font:600 19px/1 var(--body);letter-spacing:.06em;text-align:left;direction:ltr}
+.access-input:focus{outline:3px solid #EFA30066;border-color:var(--focus)}
+.access-input[aria-invalid="true"]{border-color:var(--err)}
+.access-error{min-height:22px;margin:8px 0 6px;color:var(--err);font-size:13px;text-align:right}
+.access-submit{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--ink);color:#fff;font:600 16px/1 var(--body);cursor:pointer}
+.access-submit:hover{background:#26324A}
+@media(max-width:560px){.access-gate{padding:18px}.access-card{padding:26px 20px 22px;border-radius:18px}}
