@@ -1,4 +1,5 @@
 const $ = selector => document.querySelector(selector);
+const access = window.BarhoumAccess;
 import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileSource } from './mp4-hevc.js?build=barhoum-v1';
 // v4: الوضع المرجعي صار الأساسي لأنه اللي أعطى أفضل جودة في تجارب الرفع.
 // الوضع العادي باقي للمقارنة فقط عبر studio.html?mode=normal
@@ -204,6 +205,7 @@ async function verifyFinalFile(rawBytes, sourceProfile) {
 }
 
 function offerResult(bytes, message) {
+  access?.completeSuccessfulTrial();
   if (resultUrl) URL.revokeObjectURL(resultUrl);
   resultUrl = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
   download.href = resultUrl;
@@ -226,7 +228,7 @@ cancel.addEventListener('click', () => {
 });
 
 prepare.addEventListener('click', async () => {
-  if (!file || busy) return;
+  if (!file || busy || (access && !access.canProcess())) return;
   busy = true; cancelled = false;
   const cancelSignal = new Promise((_, reject) => { cancelRun = reject; });
   cancelSignal.catch(() => {});

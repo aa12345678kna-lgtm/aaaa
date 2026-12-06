@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap">
-  <link rel="stylesheet" href="../site.css?v=18">
-  <script src="../access.js?v=3"></script>
+  <link rel="stylesheet" href="../site.css?v=19">
+  <script src="../access.js?v=4"></script>
   <script src="../inapp.js?v=2" defer></script>
   <link rel="icon" type="image/svg+xml" href="../brand/logo.svg?v=2">
   <link rel="apple-touch-icon" href="../brand/icon-180.png?v=3">
@@ -53,6 +53,11 @@
         <div id="photos-note" class="notice warn" role="alert" hidden><b>هذا الفيديو انضغط قبل ما يوصلنا</b><span>اخترته من «مكتبة الصور»، والآيفون يضغط الفيديو من هناك ويصغّر حجمه. عشان تحافظ على الجودة الأصلية: افتح المقطع في «الصور»، اضغط زر المشاركة ثم «حفظ في الملفات». بعدها اضغط «تغيير»، ثم «تصفح»، واختر المقطع.</span><button id="photos-continue" class="cancel" type="button">الملف أصلي، كمّل</button></div>
         <div id="max-note" class="notice" hidden><b>قبل التجهيز</b><span>نفحص الفيديو، ثم ننسخ الصورة والإطارات كما هي داخل ملف جاهز للرفع. ما فيه ضغط ولا تصغير. وبعض مشغلات الجوال ما تشغّل صوت الملف الجاهز قبل الرفع، وهذا متوقع.</span></div>
 
+        <div id="access-status" class="notice access-status info" role="status" aria-live="polite">
+          <b>لديك مقطع واحد مجاني</b>
+          <span>لن تُحسب التجربة إلا بعد نجاح تجهيز الملف. بعد ذلك تحتاج كود تفعيل.</span>
+        </div>
+        <button id="activate-code" class="cancel access-activate" type="button">عندي كود تفعيل</button>
         <button id="prepare" class="btn primary block" type="button" disabled>جهّز الملف</button>
 
         <div id="progress" class="progress" hidden>
@@ -97,6 +102,6 @@
       برهوم أداة مستقلة، وما لها علاقة بشركة TikTok.
     </footer>
   </div>
-  <script type="module" src="../studio.js?v=30"></script>
+  <script type="module" src="../studio.js?v=31"></script>
 </body>
 </html>

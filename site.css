@@ -236,3 +236,13 @@ html.access-required body>*:not(.access-gate){visibility:hidden!important}
 .access-submit{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--ink);color:#fff;font:600 16px/1 var(--body);cursor:pointer}
 .access-submit:hover{background:#26324A}
 @media(max-width:560px){.access-gate{padding:18px}.access-card{padding:26px 20px 22px;border-radius:18px}}
+
+/* حالة التجربة المجانية والترخيص داخل الاستوديو */
+.notice.access-status{margin:16px 0 0}
+.notice.access-status.info{background:#F2F5F9}
+.notice.access-status.warn{background:#FFF4D9}
+.notice.access-status.success{background:var(--ok-bg);color:var(--ok)}
+.notice.access-status.success span{color:#315E4C}
+.access-activate{margin:2px auto 0}
+.access-close{position:absolute;top:10px;left:12px;width:38px;height:38px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:400 28px/1 var(--body);cursor:pointer}
+.access-card{position:relative}
