@@ -1,9 +1,9 @@
 const $ = selector => document.querySelector(selector);
 const access = window.BarhoumAccess;
 import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileSource } from './mp4-hevc.js?build=barhoum-v1';
-// v4: الوضع المرجعي صار الأساسي لأنه اللي أعطى أفضل جودة في تجارب الرفع.
-// الوضع العادي باقي للمقارنة فقط عبر studio.html?mode=normal
-const referenceMode = new URLSearchParams(location.search).get('mode') !== 'normal';
+// إخراج MP4 القياسي هو الوضع الافتراضي لتفادي أن يفسر تيك توك مدة MOV بشكل خاطئ.
+// وضع المرجع القديم يبقى اختياريًا للمقارنة فقط عبر ?mode=reference.
+const referenceMode = new URLSearchParams(location.search).get('mode') === 'reference';
 const input = $('#video-file'), dropzone = $('#dropzone'), fileCard = $('#file-card'), maxNote = $('#max-note');
 const prepare = $('#prepare'), error = $('#error'), progress = $('#progress'), title = $('#progress-title'), detail = $('#progress-detail'), fill = $('#bar-fill'), download = $('#download'), uploadGuide = $('#upload-guide'), cancel = $('#cancel');
 let file, resultUrl, ffmpeg, engineReady, packerReady;
@@ -260,7 +260,7 @@ prepare.addEventListener('click', async () => {
     // Keep the source's Apple stream handlers, but clear the old recording date
     // from the new container. This matches the clean local-delivery shape we
     // validated without touching the HEVC picture stream.
-    const args = ['-noautorotate', '-i', inputName, '-map', '0:v:0', '-map', '0:a?', '-map_metadata', '0', '-map_chapters', '-1', '-metadata', 'creation_time=', '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mov', outputName];
+    const args = ['-noautorotate', '-i', inputName, '-map', '0:v:0', '-map', '0:a?', '-map_metadata', '0', '-map_chapters', '-1', '-metadata', 'creation_time=', '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mp4', outputName];
     const exitCode = await step(instance.exec(args));
     if (exitCode !== 0) throw new Error(`FFmpeg exit ${exitCode}`);
     const rawBytes = await step(instance.readFile(outputName));
