@@ -59,9 +59,9 @@
         <section class="access-card" role="dialog" aria-modal="true" aria-labelledby="access-title">
           <button class="access-close" type="button" aria-label="إغلاق" ${REQUIRE_CODE_TO_OPEN_SITE ? 'hidden' : ''}>×</button>
           <img class="access-logo" src="${new URL('brand/logo.svg', scriptBase).href}" alt="" width="64" height="64">
-          <p class="access-kicker">برهوم</p>
+          <p class="access-kicker">ابراهيم ال فارس</p>
           <h1 id="access-title">أدخل كود التفعيل</h1>
-          <p class="access-copy">أدخل الكود لفتح استوديو برهوم والبدء بتجهيز مقاطعك.</p>
+          <p class="access-copy">أدخل الكود لفتح استوديو ابراهيم ال فارس والبدء بتجهيز مقاطعك.</p>
           <form class="access-form" novalidate>
             <label class="access-label" for="access-code">كود التفعيل</label>
             <input id="access-code" class="access-input" name="code" type="password" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="أدخل الكود" required>

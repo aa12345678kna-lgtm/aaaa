@@ -66,7 +66,7 @@ const within = (promise, milliseconds, message) => new Promise((resolve, reject)
 });
 if (!referenceMode) {
   document.querySelector('#max-note b').textContent = 'الوضع العادي (للمقارنة)';
-  document.querySelector('#max-note span').textContent = 'هذا الوضع بدون لمسة برهوم على الصوت، وموجود بس للمقارنة.';
+  document.querySelector('#max-note span').textContent = 'هذا الوضع بدون لمسة ابراهيم ال فارس على الصوت، وموجود بس للمقارنة.';
 }
 
 // v23: الآيفون لما تختار الفيديو من «مكتبة الصور» يضغطه ويعطيه امتداد .mov بحروف صغيرة.

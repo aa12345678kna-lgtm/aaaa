@@ -1,4 +1,4 @@
-/* برهوم — هوية موحدة لكل الصفحات
+/* ابراهيم ال فارس — هوية موحدة لكل الصفحات
    الفكرة: إطار التركيز في الكاميرا (الزوايا الصفراء) يحدد الشي المهم في كل صفحة. */
 :root{
   --paper:#F4F6F9;
@@ -223,7 +223,7 @@ figcaption b{display:block;color:var(--ink);margin-bottom:4px}
 .notice.warn .cancel{margin:8px 0 0;padding:8px 0;color:var(--ink)}
 
 
-/* v27: شعار برهوم وروابط الشبكات الاجتماعية ضمن الترويسة */
+/* v27: شعار ابراهيم ال فارس وروابط الشبكات الاجتماعية ضمن الترويسة */
 .top-links{display:flex;align-items:center;gap:8px}
 .header-social{display:flex;align-items:center;gap:4px;flex:none}
 .header-social-link{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);text-decoration:none;transition:background .16s ease,transform .16s ease}
