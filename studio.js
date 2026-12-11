@@ -291,15 +291,6 @@ prepare.addEventListener('click', async () => {
       }
     }
     const sourceProfile = await step(inspectSource(file));
-    // فيديوهات H.264 من بعض الجوالات تحمل مصفوفة دوران خاصة؛ إعادة تغليفها
-    // قد تجعل تيك توك يعرضها مقسومة. نسلم الأصل كما هو بدل إتلاف بيانات الاتجاه.
-    if (sourceProfile.codec === 'avc') {
-      setProgress('جاري تجهيز الملف…', 'نحافظ على الفيديو الأصلي كما صوّرته، بدون إعادة معالجة.', 88);
-      const extension = file.name.match(/\.(mov|mp4|m4v)$/i)?.[1]?.toLowerCase() || 'mp4';
-      const mime = file.type || (extension === 'mov' ? 'video/quicktime' : 'video/mp4');
-      offerResult(file, 'هذا الملف الأصلي بدون إعادة ضغط أو تغيير في الاتجاه. احفظه ثم ارفعه إلى تيك توك.', { extension, mime });
-      return;
-    }
     const instance = await step(engine());
     const extension = file.name.match(/\.[^.]+$/)?.[0] || '.mov';
     let inputName = `source-${Date.now()}${extension}`;
