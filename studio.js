@@ -204,12 +204,12 @@ async function verifyFinalFile(rawBytes, sourceProfile) {
   }
 }
 
-function offerResult(bytes, message) {
+function offerResult(bytes, message, format = { extension: 'mp4', mime: 'video/mp4' }) {
   access?.completeSuccessfulTrial();
   if (resultUrl) URL.revokeObjectURL(resultUrl);
-  resultUrl = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+  resultUrl = URL.createObjectURL(new Blob([bytes], { type: format.mime }));
   download.href = resultUrl;
-  download.download = file.name.replace(/\.(mov|mp4|m4v)$/i, '') + (referenceMode ? '-barhoum-reference.mp4' : '-barhoum-max.mp4');
+  download.download = file.name.replace(/\.(mov|mp4|m4v)$/i, '') + `-barhoum.${format.extension}`;
   title.textContent = 'الملف جاهز';
   detail.textContent = message;
   fill.style.width = '100%';
@@ -244,7 +244,7 @@ prepare.addEventListener('click', async () => {
     if (direct.standardContainer) {
       setProgress('جاري ترتيب الملف…', 'الصورة والصوت يبقون مثل الأصل، بدون إعادة ضغط.', 72);
       const reference = referenceMode ? applyReferenceAacTail(direct.bytes) : null;
-      offerResult(reference?.bytes || direct.bytes, referenceMode ? 'الصورة والإطارات بقيت مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح. وإذا ما اشتغل الصوت في معاينة الجوال، هذا متوقع ويشتغل بعد الرفع.' : 'الصورة والإطارات والصوت بقيت مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح.');
+      offerResult(reference?.bytes || direct.bytes, referenceMode ? 'الصورة والإطارات بقيت مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح. وإذا ما اشتغل الصوت في معاينة الجوال، هذا متوقع ويشتغل بعد الرفع.' : 'الصورة والإطارات والصوت بقيت مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح.', { extension: 'mov', mime: 'video/quicktime' });
       return;
     }
     direct = null;
