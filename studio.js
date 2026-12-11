@@ -271,7 +271,7 @@ prepare.addEventListener('click', async () => {
     // Keep the source's Apple stream handlers, but clear the old recording date
     // from the new container. This matches the clean local-delivery shape we
     // validated without touching the HEVC picture stream.
-    const args = ['-noautorotate', '-i', inputName, '-map', '0:v:0', '-map', '0:a?', '-map_metadata', '0', '-map_chapters', '-1', '-metadata', 'creation_time=', '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mp4', outputName];
+    const args = ['-noautorotate', '-i', inputName, '-map', '0:v:0', '-map', '0:a?', '-map_metadata', '0', '-map_chapters', '-1', '-metadata', 'creation_time=', '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mov', outputName];
     const exitCode = await step(instance.exec(args));
     if (exitCode !== 0) throw new Error(`FFmpeg exit ${exitCode}`);
     const rawBytes = await step(instance.readFile(outputName));
