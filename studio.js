@@ -1,15 +1,19 @@
 const $ = selector => document.querySelector(selector);
-const access = window.BarhoumAccess;
-import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileFile, prepareAppleMobileSource, prepareEngineOutput } from './mp4-hevc.js?build=barhoum-v2';
-// إخراج MP4 القياسي هو الوضع الافتراضي لتفادي أن يفسر تيك توك مدة MOV بشكل خاطئ.
-// وضع المرجع القديم يبقى اختياريًا للمقارنة فقط عبر ?mode=reference.
-const referenceMode = new URLSearchParams(location.search).get('mode') === 'reference';
+import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileFile, prepareAppleMobileSource, prepareEngineOutput } from './mp4-hevc.js?build=barhoum-v3';
+// v4: الوضع المرجعي صار الأساسي لأنه اللي أعطى أفضل جودة في تجارب الرفع.
+// الوضع العادي باقي للمقارنة فقط عبر studio.html?mode=normal
+const referenceMode = new URLSearchParams(location.search).get('mode') !== 'normal';
 const input = $('#video-file'), dropzone = $('#dropzone'), fileCard = $('#file-card'), maxNote = $('#max-note');
 const prepare = $('#prepare'), error = $('#error'), progress = $('#progress'), title = $('#progress-title'), detail = $('#progress-detail'), fill = $('#bar-fill'), download = $('#download'), uploadGuide = $('#upload-guide'), cancel = $('#cancel');
 let file, resultUrl, ffmpeg, engineReady, packerReady;
 // v2: حالة التشغيل والإلغاء
 let busy = false, cancelled = false, cancelRun = null, engineGeneration = 0;
 const PREPARE_LABEL = 'جهّز الملف';
+// v24: الرسالة تقول للعميل كيف يحلها بنفسه.
+// v27: بعد تقليل الذاكرة، ملف 273 ميجابايت صار ياخذ تقريباً ثلث الذاكرة اللي كان ياخذها.
+const IOS_ENGINE_MAX = 300 * 1024 * 1024;
+const IOS_ENGINE_MESSAGE = 'هذا الملف كبير على متصفح الآيفون (أكبر من 300 ميجابايت). إذا كان من كب كات أو أي برنامج مونتاج، صدّره بـ30 إطار أو قصّر المقطع. وإذا عندك الأصلي من الكاميرا، اختره من «الملفات» (اسمه يبدأ بـ IMG)، والأصلي يتجهز حتى لو كان حجمه كبير.';
+const HIGH_FPS_MESSAGE = 'هذا الفيديو أعلى من 4K أو من 60 إطار في الثانية، وتيك توك أعلى شي يدعم 60 إطار. في الكاميرا اضغط على رقم الإطارات فوق وخلّه 60 (والدقة 4K أو أقل)، وصوّر من جديد.';
 const CANCELLED = 'BARHOUM_CANCELLED';
 const SUPPORTED_VIDEO = { hevc: 'HEVC/H.265', avc: 'H.264/AVC' };
 const mb = value => `${(value / 1024 / 1024).toFixed(1)} MB`;
@@ -24,7 +28,17 @@ const PINNED_SHA256 = {
   [MEDIABUNNY]: '70ec90a8a77458e21d61acc97bab987c7bd905bd5efd1dcbd75e2c3f5b6f1b53',
 };
 const toHex = buffer => Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, '0')).join('');
+// v27: نحتفظ بالمحرك بعد أول تنزيل، عشان لما نقفله ونفتحه ما ينزل مرة ثانية.
+const pinnedUrls = new Map();
 async function fetchPinned(path, type, bases = CDN_BASES) {
+  // فاحص الفيديو يلغي رابطه بعد ما يتحمّل، فنحتفظ بس بملفات المحرك.
+  if (!path.startsWith(FFMPEG_CORE)) return fetchPinnedOnce(path, type, bases);
+  if (pinnedUrls.has(path)) return pinnedUrls.get(path);
+  const url = await fetchPinnedOnce(path, type, bases);
+  pinnedUrls.set(path, url);
+  return url;
+}
+async function fetchPinnedOnce(path, type, bases) {
   let lastFailure = 'no source';
   for (const base of bases) {
     // مهلة الاتصال بس: إذا ما رد الخادم خلال 20 ثانية ننتقل للشبكة الثانية.
@@ -83,7 +97,7 @@ function selectFile(next) {
   if (!next || busy) return;
   clearError(); photosNote.hidden = true; file = undefined; prepare.disabled = true; prepare.textContent = PREPARE_LABEL; fileCard.hidden = true; maxNote.hidden = true; download.hidden = true; uploadGuide.hidden = true; progress.hidden = true; setStep(1);
   if (!isMp4OrMov(next)) return showError('هذا الملف مو فيديو MP4 أو MOV. اختر الفيديو الأصلي من تطبيق «الملفات».');
-  if (next.size > 350 * 1024 * 1024) return showError('هذا الملف أكبر من 350 ميجابايت، وممكن ما تتسع له ذاكرة المتصفح. جرّب مقطع أقصر.');
+  // v24: حد الحجم صار وقت التجهيز، لأن فيديو الآيفون الأصلي يتجهز الحين بدون ما ينقرى كامل في الذاكرة.
   file = next; $('#file-name').textContent = next.name; $('#file-info').textContent = `الحجم ${mb(next.size)}، ونفحصه على جهازك قبل التجهيز`;
   fileCard.hidden = false;
   if (looksPhotosCopy(next)) { photosNote.hidden = false; return; }
@@ -175,7 +189,7 @@ async function inspectSource(selected) {
       throw new Error('صوت هذا الفيديو غير مدعوم. المدعوم AAC ستيريو بتردد 44.1 أو 48 كيلوهرتز، مثل تصوير كاميرا الجوال.');
     }
     if (Math.max(width, height) > 3840 || frameRate.bestGuessFrameRate > 60.5) {
-      throw new Error('هذا الفيديو أعلى من 4K أو من 60 إطار في الثانية، وتيك توك أعلى شي يدعم 60 إطار. في الكاميرا اضغط على رقم الإطارات فوق وخلّه 60 (والدقة 4K أو أقل)، وصوّر من جديد.');
+      throw new Error(HIGH_FPS_MESSAGE);
     }
     return { codec: videoCodec, width, height, frameRate: frameRate.bestGuessFrameRate };
   } finally {
@@ -204,16 +218,23 @@ async function verifyFinalFile(rawBytes, sourceProfile) {
   }
 }
 
-function offerResult(bytes, message, format = { extension: 'mp4', mime: 'video/mp4' }) {
-  access?.completeSuccessfulTrial();
+function offerResult(bytes, message) {
   if (resultUrl) URL.revokeObjectURL(resultUrl);
-  resultUrl = URL.createObjectURL(new Blob([bytes], { type: format.mime }));
+  resultUrl = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
   download.href = resultUrl;
-  download.download = file.name.replace(/\.(mov|mp4|m4v)$/i, '') + `-barhoum.${format.extension}`;
+  download.download = file.name.replace(/\.(mov|mp4|m4v)$/i, '') + (referenceMode ? '-barhoum-reference.mp4' : '-barhoum-max.mp4');
   title.textContent = 'الملف جاهز';
   detail.textContent = message;
   fill.style.width = '100%';
-  download.hidden = false; uploadGuide.hidden = false; prepare.disabled = false; prepare.textContent = 'جهّز الملف مرة ثانية'; setStep(3);
+  download.hidden = false; uploadGuide.hidden = false; prepare.textContent = 'تم التجهيز'; setStep(3);
+  // بعد آخر مقطع مجاني ما نفتح نافذة الكود فوق زر الحفظ؛ تنفتح في المرة الجاية.
+}
+
+// v27: يقفل المحرك ويفضي ذاكرته. المرة الجاية يشتغل من نسخته المحفوظة بدون تنزيل جديد.
+function releaseEngine() {
+  engineGeneration += 1;
+  if (ffmpeg) { try { ffmpeg.terminate(); } catch {} }
+  ffmpeg = undefined; engineReady = undefined;
 }
 
 // v2: زر الإلغاء يوقف العملية فورًا، ويقفل المحرك إذا كان شغالًا.
@@ -228,7 +249,7 @@ cancel.addEventListener('click', () => {
 });
 
 prepare.addEventListener('click', async () => {
-  if (!file || busy || (access && !access.canProcess())) return;
+  if (!file || busy) return;
   busy = true; cancelled = false;
   const cancelSignal = new Promise((_, reject) => { cancelRun = reject; });
   cancelSignal.catch(() => {});
@@ -237,56 +258,85 @@ prepare.addEventListener('click', async () => {
     clearError(); progress.hidden = false; prepare.disabled = true; download.hidden = true; uploadGuide.hidden = true; fill.style.width = '4%';
     cancel.hidden = false; cancel.disabled = false;
     const directMessage = referenceMode ? 'الصورة والإطارات بقيت مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح. وإذا ما اشتغل الصوت في معاينة الجوال، هذا متوقع ويشتغل بعد الرفع.' : 'الصورة والإطارات والصوت بقيت مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح.';
-    // مسار الآيفون الخفيف: نقرأ رأس الملف فقط، ونبني MP4 جديدًا مع إبقاء بيانات الفيديو والصوت الأصلية.
-    // هذا يمنع تلف الملف أو ظهور نصف الشاشة عند إعادة تنزيل فيديوهات الكاميرا الكبيرة.
+    // v24: فيديو الآيفون الأصلي يتجهز بدون تحميله كامل في الذاكرة. نفس الناتج
+    // بالضبط، بس الملفات الكبيرة ما عادت تفشل على الجوال.
     let lean = null;
-    try { lean = await step(prepareAppleMobileFile(file, { reference: referenceMode })); }
-    catch (cause) { if (isCancel(cause)) throw cause; console.warn(cause); }
+    try {
+      lean = await step(prepareAppleMobileFile(file, { reference: referenceMode }));
+    } catch (cause) {
+      if (isCancel(cause)) throw cause;
+      console.warn(cause);
+      lean = null;
+    }
     if (lean?.standardContainer) {
       setProgress('جاري ترتيب الملف…', 'الصورة والصوت يبقون مثل الأصل، بدون إعادة ضغط.', 72);
       offerResult(lean.blob, directMessage);
       return;
     }
-    let sourceBytes = new Uint8Array(await step(file.arrayBuffer()));
+    if (file.size > 350 * 1024 * 1024) throw new Error('هذا الملف أكبر من 350 ميجابايت، وممكن ما تتسع له ذاكرة المتصفح. جرّب مقطع أقصر.');
+    // v26: هالطريقة تنسخ الملف داخل الذاكرة كذا مرة، وسفاري في الآيفون يقفل الصفحة ويعيد
+    // فتحها إذا كبر الملف (صار مع ملف 251 ميجابايت). نوقف قبل ما يضيع وقت العميل.
+    if (isAppleMobile && file.size > IOS_ENGINE_MAX) throw new Error(IOS_ENGINE_MESSAGE);
     // Compatible iPhone HDR sources take the direct route. It moves only the
     // MP4 indexes and metadata; HEVC video, AAC audio, and Apple data tracks
     // stay byte-for-byte intact, so no browser video engine is needed.
-    let direct = prepareAppleMobileSource(sourceBytes);
-    if (direct.standardContainer) {
-      setProgress('جاري ترتيب الملف…', 'الصورة والصوت يبقون مثل الأصل، بدون إعادة ضغط.', 72);
-      const reference = referenceMode ? applyReferenceAacTail(direct.bytes) : null;
-      offerResult(reference?.bytes || direct.bytes, referenceMode ? 'الصورة والإطارات بقيت مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح. وإذا ما اشتغل الصوت في معاينة الجوال، هذا متوقع ويشتغل بعد الرفع.' : 'الصورة والإطارات والصوت بقيت مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح.', { extension: 'mov', mime: 'video/quicktime' });
-      return;
+    // v27: الطريقة القديمة بالذاكرة تشتغل بس إذا الطريقة الجديدة ما قدرت تحكم على الملف.
+    if (!lean) {
+      const direct = prepareAppleMobileSource(new Uint8Array(await step(file.arrayBuffer())));
+      if (direct.standardContainer) {
+        setProgress('جاري ترتيب الملف…', 'الصورة والصوت يبقون مثل الأصل، بدون إعادة ضغط.', 72);
+        const reference = referenceMode ? applyReferenceAacTail(direct.bytes) : null;
+        offerResult(reference?.bytes || direct.bytes, directMessage);
+        return;
+      }
     }
-    direct = null;
     const sourceProfile = await step(inspectSource(file));
     const instance = await step(engine());
-    const inputName = `source-${Date.now()}${file.name.match(/\.[^.]+$/)?.[0] || '.mov'}`, outputName = `barhoum-max-${Date.now()}.mp4`;
+    const extension = file.name.match(/\.[^.]+$/)?.[0] || '.mov';
+    let inputName = `source-${Date.now()}${extension}`;
+    const outputName = `barhoum-max-${Date.now()}.mp4`;
     title.textContent = 'جاري التجهيز…';
     detail.textContent = 'ننسخ صورة الفيديو وإطاراته كما هي داخل ملف جاهز للرفع.';
-    // v2: نرسل نفس النسخة المقروءة للمحرك بدل قراءة الملف مرة ثانية؛ تنتقل
-    // ذاكرتها للمحرك فلا يبقى في الجوال إلا نسخة واحدة من المصدر.
-    await step(instance.writeFile(inputName, sourceBytes));
-    sourceBytes = null;
+    // v27: المحرك يقرأ الفيديو من مكانه في الجوال (WORKERFS) بدل ما ننسخه كامل
+    // لذاكرة المتصفح. نفس الأمر ونفس الناتج، بس الذاكرة أقل بكثير.
+    const mountPoint = `/barhoum-in-${Date.now()}`;
+    let mounted = false;
+    try {
+      await step(instance.createDir(mountPoint));
+      mounted = await step(instance.mount('WORKERFS', { blobs: [{ name: inputName, data: file }] }, mountPoint));
+    } catch (cause) {
+      if (isCancel(cause)) throw cause;
+      console.warn(cause);
+    }
+    if (mounted) inputName = `${mountPoint}/${inputName}`;
+    else await step(instance.writeFile(inputName, new Uint8Array(await step(file.arrayBuffer()))));
     // Keep the source's Apple stream handlers, but clear the old recording date
     // from the new container. This matches the clean local-delivery shape we
     // validated without touching the HEVC picture stream.
     const args = ['-noautorotate', '-i', inputName, '-map', '0:v:0', '-map', '0:a?', '-map_metadata', '0', '-map_chapters', '-1', '-metadata', 'creation_time=', '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mov', outputName];
+    // v27: نحجز مكان الناتج مرة وحدة بحجم الملف تقريباً (يقلل نسخ الذاكرة داخل المحرك).
+    try { await step(instance.writeFile('/barhoum-reserve', new TextEncoder().encode(String(file.size + 32 * 1024 * 1024)))); }
+    catch (cause) { if (isCancel(cause)) throw cause; }
     const exitCode = await step(instance.exec(args));
     if (exitCode !== 0) throw new Error(`FFmpeg exit ${exitCode}`);
-    const rawBytes = await step(instance.readFile(outputName));
-    const shaped = prepareEngineOutput(rawBytes, { reference: referenceMode });
+    let rawBytes = await step(instance.readFile(outputName));
+    // v27: نقفل المحرك قبل النسخ اللي بعده عشان نفضي ذاكرته كلها (ينفتح من جديد بالمقطع الجاي).
+    releaseEngine();
+    // v27: نرتّب بداية الملف بس، وبيانات الفيديو ما تنسخ إلا مرة وحدة للملف النهائي.
+    // لو شكل الملف غير معتاد، نرجع للطريقة القديمة نفسها.
+    const notArranged = 'ما قدرنا نرتب الملف بالشكل المطلوب للرفع. جرّب مقطع آخر من الكاميرا.';
     let bytes;
+    const shaped = prepareEngineOutput(rawBytes, { reference: referenceMode });
     if (shaped) {
-      if (!shaped.standardContainer) throw new Error('ما قدرنا نرتب الملف بالشكل المطلوب للرفع. جرّب مقطع آخر من الكاميرا.');
+      if (!shaped.standardContainer) throw new Error(notArranged);
       bytes = shaped.blob;
     } else {
       const prepared = normalizeMp4ForMobileUpload(rawBytes);
-      if (!prepared.standardContainer) throw new Error('ما قدرنا نرتب الملف بالشكل المطلوب للرفع. جرّب مقطع آخر من الكاميرا.');
+      if (!prepared.standardContainer) throw new Error(notArranged);
       const reference = referenceMode ? applyReferenceAacTail(prepared.bytes) : null;
-      bytes = reference?.bytes || prepared.bytes;
+      bytes = new Blob([reference?.bytes || prepared.bytes], { type: 'video/mp4' });
     }
-    await step(instance.deleteFile(inputName)); await step(instance.deleteFile(outputName));
+    rawBytes = null;
     await step(verifyFinalFile(bytes, sourceProfile));
     offerResult(bytes, referenceMode ? `فحصنا الملف النهائي: الصورة (${SUPPORTED_VIDEO[sourceProfile.codec]}) والإطارات مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح. وإذا ما اشتغل الصوت في معاينة الجوال، هذا متوقع ويشتغل بعد الرفع.` : `فحصنا الملف النهائي: الصورة (${SUPPORTED_VIDEO[sourceProfile.codec]}) والإطارات مثل الأصل، والصوت جاهز. احفظ الملف، ثم ارفعه من المتصفح.`);
   } catch (cause) {
