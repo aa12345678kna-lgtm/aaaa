@@ -357,7 +357,16 @@ function moveAppleMovieToFront(sourceBytes) {
   if (!ftyp || !movie || !mediaData || ftyp.offset !== 0 || movie.offset <= mediaData.offset || movie.end !== source.length || !isDirectAppleMobileSource(view, movie)) {
     return { bytes: source, moved: false };
   }
+  const { head, removedMetadataBytes } = buildFrontMovieHead(source, view, ftyp, movie, mediaData);
+  const output = new Uint8Array(head.length + mediaData.size);
+  output.set(head);
+  output.set(source.subarray(mediaData.offset, mediaData.end), head.length);
+  return { bytes: output, moved: true, removedMetadataBytes };
+}
 
+// v24: الجزء اللي يبني بداية الملف (ftyp + moov + free). `source` يحتوي ftyp و moov
+// فقط أو الملف كامل؛ `mediaData` دايماً بمكانه وحجمه الحقيقي في الملف الأصلي.
+function buildFrontMovieHead(source, view, ftyp, movie, mediaData) {
   const movieBoxes = readBoxes(view, movie.dataOffset, movie.end);
   const retained = movieBoxes.filter(box => box.type !== 'meta' && box.type !== 'udta');
   const userData = createToolUserData();
@@ -400,12 +409,166 @@ function moveAppleMovieToFront(sourceBytes) {
     }
   }
 
-  const output = new Uint8Array(ftyp.size + rebuiltMovie.length + free.length + mediaData.size);
-  output.set(source.subarray(ftyp.offset, ftyp.end));
-  output.set(rebuiltMovie, ftyp.size);
-  output.set(free, ftyp.size + rebuiltMovie.length);
-  output.set(source.subarray(mediaData.offset, mediaData.end), ftyp.size + rebuiltMovie.length + free.length);
-  return { bytes: output, moved: true, removedMetadataBytes: movie.size - rebuiltMovie.length };
+  const head = new Uint8Array(ftyp.size + rebuiltMovie.length + free.length);
+  head.set(source.subarray(ftyp.offset, ftyp.end));
+  head.set(rebuiltMovie, ftyp.size);
+  head.set(free, ftyp.size + rebuiltMovie.length);
+  return { head, removedMetadataBytes: movie.size - rebuiltMovie.length };
+}
+
+// v24: نفس تجهيز الآيفون المباشر بالضبط، بس بدون تحميل الفيديو كامل في الذاكرة.
+// نقرأ من الملف رأسه وفهرسه (moov) فقط، ونبني بداية الملف الجديد، وبيانات الصورة
+// والصوت تنضاف كقطع من الملف الأصلي نفسه. الناتج نفس ناتج الطريقة القديمة بايت ببايت.
+const LEAN_MAX_MOVIE = 64 * 1024 * 1024;
+const REFERENCE_PADDING = new Uint8Array([0xa0, 0xa0, 0x00, 0x40, 0x01, 0x28, 0x00, 0x64, 0x00, 0x00, 0x03, 0x50, 0x00, 0x00, 0x38]);
+
+async function readFileRange(file, start, end) {
+  return new Uint8Array(await file.slice(start, end).arrayBuffer());
+}
+
+async function scanTopLevelBoxes(file) {
+  const boxes = [];
+  const end = file.size;
+  let cursor = 0;
+  while (cursor + 8 <= end) {
+    if (boxes.length >= 64) return null;
+    const header = await readFileRange(file, cursor, Math.min(end, cursor + 16));
+    const view = new DataView(header.buffer);
+    let size = view.getUint32(0);
+    const type = ascii(view, 4, 4);
+    let headerSize = 8;
+    if (size === 1) {
+      if (header.length < 16) return null;
+      size = view.getUint32(8) * FOUR_GB + view.getUint32(12);
+      headerSize = 16;
+    } else if (size === 0) {
+      size = end - cursor;
+    }
+    if (!Number.isSafeInteger(size) || size < headerSize || cursor + size > end) return null;
+    boxes.push({ type, offset: cursor, size, headerSize, dataOffset: cursor + headerSize, end: cursor + size });
+    cursor += size;
+  }
+  return cursor === end ? boxes : null;
+}
+
+function emptyMediaDataBox(headerSize) {
+  const box = new Uint8Array(headerSize);
+  const view = new DataView(box.buffer);
+  writeFourCC(box, 4, 'mdat');
+  if (headerSize === 16) { view.setUint32(0, 1); view.setUint32(12, 16); } else view.setUint32(0, 8);
+  return box;
+}
+
+// v27: نفس ترتيب ملف المحرك بالضبط (normalizeMp4ForMobileUpload ثم applyReferenceAacTail)،
+// بس نشتغل على بداية الملف (moov) بدل ما ننسخ الفيديو كامل كذا مرة. بيانات الصورة
+// والصوت تبقى في نفس مصفوفة المحرك، ونعدّل آخر 4 عينات صوت في مكانها.
+// يرجّع null إذا شكل الملف غير معتاد، وقتها تشتغل الطريقة القديمة كما هي.
+export function prepareEngineOutput(rawBytes, { reference = false } = {}) {
+  const view = new DataView(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength);
+  let topLevel;
+  try { topLevel = readBoxes(view, 0, rawBytes.length); } catch { return null; }
+  const mediaBoxes = topLevel.filter(box => box.type === 'mdat');
+  const movie = child(topLevel, 'moov');
+  const mediaData = mediaBoxes[0];
+  if (mediaBoxes.length !== 1 || !movie || movie.offset > mediaData.offset || mediaData.end !== rawBytes.length) return null;
+
+  const proxy = new Uint8Array(mediaData.offset + mediaData.headerSize);
+  proxy.set(rawBytes.subarray(0, mediaData.offset));
+  proxy.set(emptyMediaDataBox(mediaData.headerSize), mediaData.offset);
+  const normalized = normalizeMp4ForMobileUpload(proxy);
+  if (!normalized.standardContainer) return { standardContainer: false };
+  const shaped = normalized.bytes;
+  const head = shaped.slice(0, shaped.length - mediaData.headerSize);
+  const finalDataOffset = head.length + mediaData.headerSize;
+  const finalEnd = head.length + mediaData.size;
+  const payload = rawBytes.subarray(mediaData.dataOffset);
+
+  if (reference) {
+    const shapedView = new DataView(shaped.buffer, shaped.byteOffset, shaped.byteLength);
+    const finalMovie = child(readBoxes(shapedView, 0, shaped.length), 'moov');
+    const audio = finalMovie && locateTracks(shapedView, finalMovie).find(track => track.handlerType === 'soun');
+    if (!finalMovie || !audio) throw new Error('AAC compatibility profile requires an MP4 with audio.');
+    const samples = locateAudioSamples(shapedView, audio);
+    if (samples.length < 4) throw new Error('The audio track is too short for this compatibility profile.');
+    for (const sample of samples.slice(-4)) {
+      if (!sample.size || sample.offset < finalDataOffset || sample.offset + sample.size > finalEnd) throw new Error('Final AAC samples are not safe to patch.');
+      const at = sample.offset - finalDataOffset;
+      payload.fill(0, at, at + sample.size);
+      payload.set(REFERENCE_PADDING.subarray(0, sample.size), at);
+    }
+  }
+  const mediaHeader = rawBytes.slice(mediaData.offset, mediaData.dataOffset);
+  return { blob: new Blob([head, mediaHeader, payload], { type: 'video/mp4' }), standardContainer: true };
+}
+
+// يرجّع null إذا الملف مو من نوع التجهيز المباشر (أو فيه شي غير معتاد)، وقتها
+// تشتغل الطريقة القديمة كما هي.
+export async function prepareAppleMobileFile(file, { reference = false } = {}) {
+  const topLevel = await scanTopLevelBoxes(file);
+  if (!topLevel) return null;
+  const ftyp = child(topLevel, 'ftyp');
+  const movie = child(topLevel, 'moov');
+  const mediaData = child(topLevel, 'mdat');
+  // v27: نفس شروط الطريقة القديمة بالضبط؛ لو ما انطبقت، الملف أصلاً مو من نوع التجهيز المباشر.
+  if (!ftyp || !movie || !mediaData || ftyp.offset !== 0 || movie.offset <= mediaData.offset || movie.end !== file.size) return { standardContainer: false };
+  if (topLevel.filter(box => box.type === 'mdat' || box.type === 'moov').length !== 2) return null;
+  if (movie.size > LEAN_MAX_MOVIE || ftyp.size > 4096) return null;
+
+  const [ftypBytes, movieBytes, mediaHeader] = await Promise.all([
+    readFileRange(file, ftyp.offset, ftyp.end),
+    readFileRange(file, movie.offset, movie.end),
+    readFileRange(file, mediaData.offset, mediaData.dataOffset),
+  ]);
+  const proxy = new Uint8Array(ftypBytes.length + movieBytes.length);
+  proxy.set(ftypBytes);
+  proxy.set(movieBytes, ftypBytes.length);
+  const proxyView = new DataView(proxy.buffer);
+  const [proxyFtyp, proxyMovie] = readBoxes(proxyView, 0, proxy.length);
+  if (proxyFtyp?.type !== 'ftyp' || proxyMovie?.type !== 'moov') return null;
+  if (!isDirectAppleMobileSource(proxyView, proxyMovie)) return { standardContainer: false };
+
+  const { head } = buildFrontMovieHead(proxy, proxyView, proxyFtyp, proxyMovie, mediaData);
+  const moved = new Uint8Array(head.length + mediaData.headerSize);
+  moved.set(head);
+  moved.set(emptyMediaDataBox(mediaData.headerSize), head.length);
+  const audio = normalizeBrowserAudioEntry(moved);
+  if (!hasStandardQuickTimeLayout(audio.bytes)) return { standardContainer: false };
+  const finalHead = audio.bytes.slice(0, audio.bytes.length - mediaData.headerSize);
+
+  const finalDataOffset = finalHead.length + mediaData.headerSize;
+  const finalEnd = finalHead.length + mediaData.size;
+  const patches = [];
+  if (reference) {
+    const view = new DataView(audio.bytes.buffer, audio.bytes.byteOffset, audio.bytes.byteLength);
+    const finalMovie = child(readBoxes(view, 0, audio.bytes.length), 'moov');
+    const track = finalMovie && locateTracks(view, finalMovie).find(item => item.handlerType === 'soun');
+    if (!finalMovie || !track) throw new Error('AAC compatibility profile requires an MP4 with audio.');
+    const samples = locateAudioSamples(view, track);
+    if (samples.length < 4) throw new Error('The audio track is too short for this compatibility profile.');
+    for (const sample of samples.slice(-4)) {
+      if (!sample.size || sample.offset < finalDataOffset || sample.offset + sample.size > finalEnd) throw new Error('Final AAC samples are not safe to patch.');
+      const bytes = new Uint8Array(sample.size);
+      bytes.set(REFERENCE_PADDING.subarray(0, sample.size));
+      patches.push({ offset: sample.offset, bytes });
+    }
+    patches.sort((a, b) => a.offset - b.offset);
+  }
+
+  const parts = [finalHead, mediaHeader];
+  const toSource = offset => offset - finalDataOffset + mediaData.dataOffset;
+  let cursor = mediaData.dataOffset;
+  for (const patch of patches) {
+    const start = toSource(patch.offset);
+    // عيّنات متداخلة ما تصير في ملفات الكاميرا؛ لو صارت نخلي الطريقة القديمة تتعامل معها.
+    if (start < cursor) return null;
+    if (start > cursor) parts.push(file.slice(cursor, start));
+    parts.push(patch.bytes);
+    cursor = start + patch.bytes.length;
+  }
+  if (cursor < mediaData.end) parts.push(file.slice(cursor, mediaData.end));
+  const blob = new Blob(parts, { type: 'video/mp4' });
+  if (blob.size !== finalEnd) throw new Error('Prepared file size is inconsistent.');
+  return { blob, standardContainer: true, audioNormalized: audio.normalized, patchedSamples: patches.length };
 }
 
 // Fast-start local profile for compatible iPhone MOV sources. It preserves

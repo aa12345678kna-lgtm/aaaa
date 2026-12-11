@@ -1,6 +1,6 @@
 const $ = selector => document.querySelector(selector);
 const access = window.BarhoumAccess;
-import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileSource } from './mp4-hevc.js?build=barhoum-v1';
+import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileFile, prepareAppleMobileSource, prepareEngineOutput } from './mp4-hevc.js?build=barhoum-v2';
 // إخراج MP4 القياسي هو الوضع الافتراضي لتفادي أن يفسر تيك توك مدة MOV بشكل خاطئ.
 // وضع المرجع القديم يبقى اختياريًا للمقارنة فقط عبر ?mode=reference.
 const referenceMode = new URLSearchParams(location.search).get('mode') === 'reference';
@@ -236,6 +236,17 @@ prepare.addEventListener('click', async () => {
   try {
     clearError(); progress.hidden = false; prepare.disabled = true; download.hidden = true; uploadGuide.hidden = true; fill.style.width = '4%';
     cancel.hidden = false; cancel.disabled = false;
+    const directMessage = referenceMode ? 'الصورة والإطارات بقيت مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح. وإذا ما اشتغل الصوت في معاينة الجوال، هذا متوقع ويشتغل بعد الرفع.' : 'الصورة والإطارات والصوت بقيت مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح.';
+    // مسار الآيفون الخفيف: نقرأ رأس الملف فقط، ونبني MP4 جديدًا مع إبقاء بيانات الفيديو والصوت الأصلية.
+    // هذا يمنع تلف الملف أو ظهور نصف الشاشة عند إعادة تنزيل فيديوهات الكاميرا الكبيرة.
+    let lean = null;
+    try { lean = await step(prepareAppleMobileFile(file, { reference: referenceMode })); }
+    catch (cause) { if (isCancel(cause)) throw cause; console.warn(cause); }
+    if (lean?.standardContainer) {
+      setProgress('جاري ترتيب الملف…', 'الصورة والصوت يبقون مثل الأصل، بدون إعادة ضغط.', 72);
+      offerResult(lean.blob, directMessage);
+      return;
+    }
     let sourceBytes = new Uint8Array(await step(file.arrayBuffer()));
     // Compatible iPhone HDR sources take the direct route. It moves only the
     // MP4 indexes and metadata; HEVC video, AAC audio, and Apple data tracks
@@ -264,10 +275,17 @@ prepare.addEventListener('click', async () => {
     const exitCode = await step(instance.exec(args));
     if (exitCode !== 0) throw new Error(`FFmpeg exit ${exitCode}`);
     const rawBytes = await step(instance.readFile(outputName));
-    const prepared = normalizeMp4ForMobileUpload(rawBytes);
-    if (!prepared.standardContainer) throw new Error('ما قدرنا نرتب الملف بالشكل المطلوب للرفع. جرّب مقطع آخر من الكاميرا.');
-    const reference = referenceMode ? applyReferenceAacTail(prepared.bytes) : null;
-    const bytes = reference?.bytes || prepared.bytes;
+    const shaped = prepareEngineOutput(rawBytes, { reference: referenceMode });
+    let bytes;
+    if (shaped) {
+      if (!shaped.standardContainer) throw new Error('ما قدرنا نرتب الملف بالشكل المطلوب للرفع. جرّب مقطع آخر من الكاميرا.');
+      bytes = shaped.blob;
+    } else {
+      const prepared = normalizeMp4ForMobileUpload(rawBytes);
+      if (!prepared.standardContainer) throw new Error('ما قدرنا نرتب الملف بالشكل المطلوب للرفع. جرّب مقطع آخر من الكاميرا.');
+      const reference = referenceMode ? applyReferenceAacTail(prepared.bytes) : null;
+      bytes = reference?.bytes || prepared.bytes;
+    }
     await step(instance.deleteFile(inputName)); await step(instance.deleteFile(outputName));
     await step(verifyFinalFile(bytes, sourceProfile));
     offerResult(bytes, referenceMode ? `فحصنا الملف النهائي: الصورة (${SUPPORTED_VIDEO[sourceProfile.codec]}) والإطارات مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح. وإذا ما اشتغل الصوت في معاينة الجوال، هذا متوقع ويشتغل بعد الرفع.` : `فحصنا الملف النهائي: الصورة (${SUPPORTED_VIDEO[sourceProfile.codec]}) والإطارات مثل الأصل، والصوت جاهز. احفظ الملف، ثم ارفعه من المتصفح.`);
