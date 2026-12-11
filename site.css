@@ -191,6 +191,8 @@ figcaption b{display:block;color:var(--ink);margin-bottom:4px}
 @media(max-width:560px){
   .wrap{padding:0 16px}
   .top{gap:4px}
+  .brand{min-width:0;gap:6px}
+  .brand b{font-size:17px;white-space:nowrap}
   .nav{min-width:0;overflow-x:auto;scrollbar-width:none}
   .nav::-webkit-scrollbar{display:none}
   .nav a{flex:none;padding:8px 6px;font-size:12px;white-space:nowrap}
