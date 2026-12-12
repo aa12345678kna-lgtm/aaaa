@@ -3,9 +3,9 @@ import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileF
 // v4: الوضع المرجعي صار الأساسي لأنه اللي أعطى أفضل جودة في تجارب الرفع.
 // الوضع العادي باقي للمقارنة فقط عبر studio.html?mode=normal
 const referenceMode = new URLSearchParams(location.search).get('mode') !== 'normal';
-const input = $('#video-file'), dropzone = $('#dropzone'), fileCard = $('#file-card'), maxNote = $('#max-note');
+const input = $('#video-file'), dropzone = $('#dropzone'), fileCard = $('#file-card'), preview = $('#file-preview'), maxNote = $('#max-note');
 const prepare = $('#prepare'), error = $('#error'), progress = $('#progress'), title = $('#progress-title'), detail = $('#progress-detail'), fill = $('#bar-fill'), download = $('#download'), uploadGuide = $('#upload-guide'), cancel = $('#cancel');
-let file, resultUrl, ffmpeg, engineReady, packerReady;
+let file, previewUrl, resultUrl, ffmpeg, engineReady, packerReady;
 // v2: حالة التشغيل والإلغاء
 let busy = false, cancelled = false, cancelRun = null, engineGeneration = 0;
 const PREPARE_LABEL = 'جهّز الملف';
@@ -88,6 +88,7 @@ if (!referenceMode) {
 const photosNote = $('#photos-note');
 const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const looksPhotosCopy = f => isAppleMobile && /\.mov$/.test(f.name || '');
+preview.addEventListener('loadeddata', () => { preview.currentTime = 0; preview.pause(); });
 $('#photos-continue').addEventListener('click', () => {
   if (!file || busy) return;
   photosNote.hidden = true; maxNote.hidden = false; prepare.disabled = false; setStep(2);
@@ -95,10 +96,12 @@ $('#photos-continue').addEventListener('click', () => {
 
 function selectFile(next) {
   if (!next || busy) return;
+  if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = undefined; }
+  preview.removeAttribute('src'); preview.load();
   clearError(); photosNote.hidden = true; file = undefined; prepare.disabled = true; prepare.textContent = PREPARE_LABEL; fileCard.hidden = true; maxNote.hidden = true; download.hidden = true; uploadGuide.hidden = true; progress.hidden = true; setStep(1);
   if (!isMp4OrMov(next)) return showError('هذا الملف مو فيديو MP4 أو MOV. اختر الفيديو الأصلي من تطبيق «الملفات».');
   // v24: حد الحجم صار وقت التجهيز، لأن فيديو الآيفون الأصلي يتجهز الحين بدون ما ينقرى كامل في الذاكرة.
-  file = next; $('#file-name').textContent = next.name; $('#file-info').textContent = `الحجم ${mb(next.size)}، ونفحصه على جهازك قبل التجهيز`;
+  file = next; previewUrl = URL.createObjectURL(next); preview.src = previewUrl; $('#file-name').textContent = next.name; $('#file-info').textContent = `الحجم ${mb(next.size)}، ونفحصه على جهازك قبل التجهيز`;
   fileCard.hidden = false;
   if (looksPhotosCopy(next)) { photosNote.hidden = false; return; }
   maxNote.hidden = false; prepare.disabled = false; setStep(2);
