@@ -2,7 +2,7 @@ import {
   FRAME_PRESETS, MAX_CLIPS, MAX_TOTAL_BYTES, MAX_PROJECT_SECONDS,
   buildAudioProbeArgs, buildConcatArgs, buildConcatList, buildMusicMixArgs,
   buildSegmentArgs, validateProject,
-} from './editor-core.mjs?build=1';
+} from './editor-core.mjs?build=2';
 
 const $ = id => document.getElementById(id);
 const clipInput = $('clip-input');
