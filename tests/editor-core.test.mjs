@@ -13,8 +13,8 @@ import {
 
 const clip = (start, end, duration = 5, size = 1024) => ({ start, end, duration, size });
 
-test('requires at least two clips and validates a complete montage', () => {
-  assert.equal(validateProject([clip(0, 2)]).ok, false);
+test('accepts one or more clips and validates a complete montage', () => {
+  assert.equal(validateProject([clip(0, 2)]).ok, true);
   const result = validateProject([clip(0.5, 2), clip(0, 3)]);
   assert.equal(result.ok, true);
   assert.equal(result.totalDuration, 4.5);
@@ -52,4 +52,9 @@ test('mixes optional music with original audio at bounded volumes', () => {
 
 test('audio probe asks FFmpeg for the first audio stream', () => {
   assert.deepEqual(buildAudioProbeArgs('/input.mov'), ['-hide_banner', '-loglevel', 'error', '-i', '/input.mov', '-map', '0:a:0', '-t', '0.05', '-f', 'null', '-']);
+});
+
+test('enforces file-size limit when editor clips contain File objects', () => {
+  const clips = [{ start: 0, end: 1, duration: 2, file: { size: MAX_TOTAL_BYTES + 1 } }];
+  assert.match(validateProject(clips).reason, /٢٥٠/);
 });

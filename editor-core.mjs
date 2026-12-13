@@ -9,9 +9,9 @@ export const FRAME_PRESETS = Object.freeze({
 });
 
 export function validateProject(clips) {
-  if (!Array.isArray(clips) || clips.length < 2) return { ok: false, reason: 'أضف مقطعين على الأقل حتى تنشئ مونتاجًا.' };
+  if (!Array.isArray(clips) || clips.length < 1) return { ok: false, reason: 'أضف مقطع فيديو واحدًا على الأقل.' };
   if (clips.length > MAX_CLIPS) return { ok: false, reason: `الحد الأعلى ${MAX_CLIPS} مقاطع.` };
-  const totalBytes = clips.reduce((sum, clip) => sum + Number(clip.size || 0), 0);
+  const totalBytes = clips.reduce((sum, clip) => sum + Number(clip.size ?? clip.file?.size ?? 0), 0);
   if (totalBytes > MAX_TOTAL_BYTES) return { ok: false, reason: 'مجموع الملفات أكبر من ٢٥٠ ميغابايت. أزل مقطعًا أو استخدم ملفات أصغر.' };
   let totalDuration = 0;
   for (const clip of clips) {

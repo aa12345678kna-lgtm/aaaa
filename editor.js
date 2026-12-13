@@ -65,7 +65,7 @@ function updateSummary() {
   resetButton.hidden = state.clips.length === 0 && !state.music;
   const result = currentValidation();
   exportButton.disabled = state.busy || !result.ok;
-  if (state.clips.length >= 2 && !result.ok && !state.busy) setError(result.reason);
+  if (state.clips.length >= 1 && !result.ok && !state.busy) setError(result.reason);
   else if (!state.busy) setError('');
 }
 
@@ -291,12 +291,17 @@ async function exportMontage() {
       segmentNames.push(outputName);
     }
 
-    const listName = `${mountPoint}/segments.txt`;
-    const joinedName = `${mountPoint}/joined.mp4`;
-    await engine.writeFile(listName, new TextEncoder().encode(buildConcatList(segmentNames)));
-    phaseStart = 70; phaseEnd = 82;
-    setProgress('جاري ربط المقاطع…', 'نوحّد الصوت والتوقيت في ملف واحد.', phaseStart);
-    await runCommand(engine, buildConcatArgs(listName, joinedName), 'ما قدرنا نربط المقاطع. جرّب تقصيرها أو استخدام فيديوهات من المصدر نفسه.');
+    let joinedName = segmentNames[0];
+    if (segmentNames.length > 1) {
+      const listName = `${mountPoint}/segments.txt`;
+      joinedName = `${mountPoint}/joined.mp4`;
+      await engine.writeFile(listName, new TextEncoder().encode(buildConcatList(segmentNames)));
+      phaseStart = 70; phaseEnd = 82;
+      setProgress('جاري ربط المقاطع…', 'نوحّد الصوت والتوقيت في ملف واحد.', phaseStart);
+      await runCommand(engine, buildConcatArgs(listName, joinedName), 'ما قدرنا نربط المقاطع. جرّب تقصيرها أو استخدام فيديوهات من المصدر نفسه.');
+    } else {
+      setProgress('تم تجهيز المقطع', 'نجهّز ملف MP4 للتنزيل.', 82);
+    }
 
     let outputName = joinedName;
     if (state.music && musicName) {
