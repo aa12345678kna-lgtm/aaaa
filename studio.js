@@ -1,5 +1,5 @@
 const $ = selector => document.querySelector(selector);
-import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileFile, prepareAppleMobileSource, prepareEngineOutput } from './mp4-hevc.js?build=barhoum-v3';
+import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileFile, prepareAppleMobileSource, prepareEngineOutput } from './mp4-hevc.js?build=barhoum-v4';
 // v4: الوضع المرجعي صار الأساسي لأنه اللي أعطى أفضل جودة في تجارب الرفع.
 // الوضع العادي باقي للمقارنة فقط عبر studio.html?mode=normal
 const referenceMode = new URLSearchParams(location.search).get('mode') !== 'normal';
@@ -325,7 +325,8 @@ prepare.addEventListener('click', async () => {
     // Keep the source's Apple stream handlers, but clear the old recording date
     // from the new container. This matches the clean local-delivery shape we
     // validated without touching the HEVC picture stream.
-    const args = ['-noautorotate', '-i', inputName, '-map', '0:v:0', '-map', '0:a?', '-map_metadata', '0', '-map_chapters', '-1', '-metadata', 'creation_time=', '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mov', outputName];
+    // Use a standard ISO MP4 container; some Android gallery indexers reject QuickTime/MOV saved as .mp4.
+    const args = ['-noautorotate', '-i', inputName, '-map', '0:v:0', '-map', '0:a?', '-map_metadata', '0', '-map_chapters', '-1', '-metadata', 'creation_time=', '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mp4', outputName];
     // v27: نحجز مكان الناتج مرة وحدة بحجم الملف تقريباً (يقلل نسخ الذاكرة داخل المحرك).
     try { await step(instance.writeFile('/barhoum-reserve', new TextEncoder().encode(String(file.size + 32 * 1024 * 1024)))); }
     catch (cause) { if (isCancel(cause)) throw cause; }

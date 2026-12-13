@@ -1,5 +1,5 @@
 import { FFmpeg } from './vendor/ffmpeg/index.js?build=quality-v2';
-import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileSource } from './mp4-hevc.js?build=barhoum-v1';
+import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileSource } from './mp4-hevc.js?build=barhoum-v2';
 
 const ffmpeg = new FFmpeg();
 const coreBase = new URL('./vendor/ffmpeg/core/', import.meta.url);
@@ -52,7 +52,7 @@ self.onmessage = async ({ data }) => {
       '-metadata', 'creation_time=',
       '-c:v', 'copy',
       '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k',
-      '-movflags', '+faststart', '-f', 'mov', outputName,
+      '-movflags', '+faststart', '-f', 'mp4', outputName,
     ];
     const exitCode = await ffmpeg.exec(args);
     if (exitCode !== 0) throw new Error(`FFmpeg exit ${exitCode}`);
