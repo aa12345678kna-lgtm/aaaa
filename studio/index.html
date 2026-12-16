@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap">
-  <link rel="stylesheet" href="../site.css?v=19">
+  <link rel="stylesheet" href="../site.css?v=20">
   <script src="../inapp.js?v=2" defer></script>
   <link rel="icon" type="image/svg+xml" href="../brand/logo.svg?v=2">
   <link rel="apple-touch-icon" href="../brand/icon-180.png?v=3">
@@ -48,6 +48,19 @@
           <div><b id="file-name"></b><small id="file-info"></small></div>
           <button id="change-file" type="button">تغيير</button>
         </div>
+        <details class="url-source">
+          <summary>أو استخدم رابطًا مباشرًا لفيديو</summary>
+          <label for="video-url">رابط ملف الفيديو</label>
+          <div class="url-row"><input id="video-url" type="url" inputmode="url" placeholder="https://example.com/video.mp4" autocomplete="url"><button id="use-video-url" class="btn" type="button">استخدام الرابط</button></div>
+          <small>يُقرأ الرابط في متصفحك مباشرة. يجب أن يسمح مصدر الفيديو بالوصول من مواقع أخرى (CORS). لا يُرفع الفيديو إلى خادم برهوم.</small>
+          <div id="url-error" class="notice error" role="alert" hidden></div>
+        </details>
+        <section id="method-picker" class="method-picker" aria-labelledby="method-title" hidden>
+          <h2 id="method-title">اختر طريقة التجهيز</h2>
+          <label class="method-card"><input type="radio" name="prepare-method" value="classic" checked><span><b>CLASSIC — موصى به</b><small>يجهّز ملف MP4 محليًا مع الحفاظ على الصورة والإطارات دون إعادة ترميزها. قد يعيد تجهيز الصوت للتوافق.</small></span></label>
+          <label class="method-card"><input type="radio" name="prepare-method" value="original"><span><b>الملف الأصلي</b><small>ينزّل نفس الملف دون تغيير أو معالجة. قد لا تقبله بعض منصات الرفع بصيغته الحالية.</small></span></label>
+          <p id="method-note" class="method-note">المعالجة تتم على جهازك. ملف الفيديو لا يُرسل إلى خادم برهوم.</p>
+        </section>
         <div id="error" class="notice error" role="alert" hidden></div>
         <div id="photos-note" class="notice warn" role="alert" hidden><b>هذا الفيديو انضغط قبل ما يوصلنا</b><span>اخترته من «مكتبة الصور»، والآيفون يضغط الفيديو من هناك ويصغّر حجمه. عشان تحافظ على الجودة الأصلية: افتح المقطع في «الصور»، اضغط زر المشاركة ثم «حفظ في الملفات». بعدها اضغط «تغيير»، ثم «تصفح»، واختر المقطع.</span><button id="photos-continue" class="cancel" type="button">الملف أصلي، كمّل</button></div>
         <div id="max-note" class="notice" hidden><b>قبل التجهيز</b><span>نفحص الفيديو، ثم ننسخ الصورة والإطارات كما هي داخل ملف جاهز للرفع. ما فيه ضغط ولا تصغير. وبعض مشغلات الجوال ما تشغّل صوت الملف الجاهز قبل الرفع، وهذا متوقع.</span></div>
@@ -68,7 +81,7 @@
           <ol>
             <li>تأكد إن الملف انحفظ في «الملفات» ← «التنزيلات»، مو في الصور.</li>
             <li>افتح TikTok Studio في Safari أو Chrome، وفعّل وضع سطح المكتب من قائمة المتصفح.</li>
-            <li>اضغط «اختيار فيديو»، ثم «اختيار ملف» أو «تصفح»، واختر الملف اللي اسمه فيه <span dir="ltr">barhoum</span>. لا تختاره من «مكتبة الصور».</li>
+            <li>اضغط «اختيار فيديو»، ثم «اختيار ملف» أو «تصفح»، واختر الملف الذي نزّلته للتو؛ قد يحتوي اسمه على <span dir="ltr">barhoum</span> أو ينتهي بـ<span dir="ltr">-original</span>. لا تختاره من «مكتبة الصور».</li>
             <li>انتظر لين يكمل الرفع ١٠٠٪، وانشر بدون إضافة صوت أو مؤثرات أو قص.</li>
           </ol>
           <div class="linkrow">
@@ -96,6 +109,6 @@
       برهوم أداة مستقلة، وما لها علاقة بشركة TikTok.
     </footer>
   </div>
-  <script type="module" src="../studio.js?v=41"></script>
+  <script type="module" src="../studio.js?v=42"></script>
 </body>
 </html>

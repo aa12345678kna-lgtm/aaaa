@@ -5,7 +5,9 @@ import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileF
 const referenceMode = new URLSearchParams(location.search).get('mode') !== 'normal';
 const input = $('#video-file'), dropzone = $('#dropzone'), fileCard = $('#file-card'), preview = $('#file-preview'), maxNote = $('#max-note');
 const prepare = $('#prepare'), error = $('#error'), progress = $('#progress'), title = $('#progress-title'), detail = $('#progress-detail'), fill = $('#bar-fill'), download = $('#download'), uploadGuide = $('#upload-guide'), cancel = $('#cancel');
+const methodPicker = $('#method-picker'), urlField = $('#video-url'), urlButton = $('#use-video-url'), urlError = $('#url-error');
 let file, previewUrl, resultUrl, ffmpeg, engineReady, packerReady;
+let selectedMethod = 'classic';
 // v2: حالة التشغيل والإلغاء
 let busy = false, cancelled = false, cancelRun = null, engineGeneration = 0;
 const PREPARE_LABEL = 'جهّز الملف';
@@ -91,23 +93,68 @@ const looksPhotosCopy = f => isAppleMobile && /\.mov$/.test(f.name || '');
 preview.addEventListener('loadeddata', () => { preview.currentTime = 0; preview.pause(); });
 $('#photos-continue').addEventListener('click', () => {
   if (!file || busy) return;
-  photosNote.hidden = true; maxNote.hidden = false; prepare.disabled = false; setStep(2);
+  photosNote.hidden = true; maxNote.hidden = false; methodPicker.hidden = false; prepare.disabled = false; setStep(2);
 });
 
 function selectFile(next) {
   if (!next || busy) return;
   if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = undefined; }
   preview.removeAttribute('src'); preview.load();
-  clearError(); photosNote.hidden = true; file = undefined; prepare.disabled = true; prepare.textContent = PREPARE_LABEL; fileCard.hidden = true; maxNote.hidden = true; download.hidden = true; uploadGuide.hidden = true; progress.hidden = true; setStep(1);
+  clearError(); urlError.hidden = true; photosNote.hidden = true; file = undefined; selectedMethod = 'classic';
+  document.querySelector('input[name="prepare-method"][value="classic"]').checked = true;
+  methodPicker.hidden = true; prepare.disabled = true; prepare.textContent = PREPARE_LABEL; fileCard.hidden = true; maxNote.hidden = true; download.hidden = true; uploadGuide.hidden = true; progress.hidden = true; setStep(1);
   if (!isMp4OrMov(next)) return showError('هذا الملف مو فيديو MP4 أو MOV. اختر الفيديو الأصلي من تطبيق «الملفات».');
   // v24: حد الحجم صار وقت التجهيز، لأن فيديو الآيفون الأصلي يتجهز الحين بدون ما ينقرى كامل في الذاكرة.
   file = next; previewUrl = URL.createObjectURL(next); preview.src = previewUrl; $('#file-name').textContent = next.name; $('#file-info').textContent = `الحجم ${mb(next.size)}، ونفحصه على جهازك قبل التجهيز`;
   fileCard.hidden = false;
   if (looksPhotosCopy(next)) { photosNote.hidden = false; return; }
-  maxNote.hidden = false; prepare.disabled = false; setStep(2);
+  maxNote.hidden = false; methodPicker.hidden = false; prepare.disabled = false; setStep(2);
 }
 input.addEventListener('change', () => selectFile(input.files[0]));
 $('#change-file').addEventListener('click', () => { if (!busy) input.click(); });
+document.querySelectorAll('input[name="prepare-method"]').forEach(option => option.addEventListener('change', () => {
+  selectedMethod = option.value;
+  $('#method-note').textContent = selectedMethod === 'original'
+    ? 'لن نغيّر الملف أو نعيد ترميزه؛ ستحصل على نسخة مطابقة للملف الذي اخترته.'
+    : 'المعالجة تتم على جهازك. نرتب الحاوية والصوت عند الحاجة ونبقي الصورة والإطارات دون إعادة ترميز.';
+}));
+urlButton.addEventListener('click', async () => {
+  if (busy) return;
+  urlError.hidden = true;
+  let parsed;
+  try { parsed = new URL(urlField.value.trim()); }
+  catch { urlError.textContent = 'أدخل رابط فيديو صالحًا يبدأ بـ https://'; urlError.hidden = false; return; }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
+    urlError.textContent = 'استخدم رابط HTTPS مباشرًا من دون اسم مستخدم أو كلمة مرور.'; urlError.hidden = false; return;
+  }
+  urlButton.disabled = true;
+  urlButton.textContent = 'جارٍ جلب الفيديو…';
+  try {
+    const response = await fetch(parsed.href, { mode: 'cors', credentials: 'omit' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const advertisedSize = Number(response.headers.get('content-length') || 0);
+    if (advertisedSize > 350 * 1024 * 1024) throw new Error('حجم الفيديو من الرابط أكبر من 350 ميجابايت.');
+    const blob = await response.blob();
+    const pathName = decodeURIComponent(parsed.pathname.split('/').pop() || 'video.mp4');
+    const type = blob.type || response.headers.get('content-type') || '';
+    const validExtension = /\.(mp4|mov|m4v)$/i.test(pathName);
+    const supportedType = /^video\/(mp4|quicktime|x-m4v)(;|$)/i.test(type);
+    if (!validExtension && !supportedType) throw new Error('الرابط يجب أن يشير إلى فيديو MP4 أو MOV مباشر.');
+    if (blob.size > 350 * 1024 * 1024) throw new Error('حجم الفيديو من الرابط أكبر من 350 ميجابايت.');
+    const name = validExtension ? pathName : (/quicktime/i.test(type) ? 'video.mov' : 'video.mp4');
+    const linkedFile = new File([blob], name, { type: type.split(';')[0] || 'video/mp4', lastModified: Date.now() });
+    selectFile(linkedFile);
+    if (!file) throw new Error('الرابط لا يشير إلى فيديو MP4 أو MOV مباشر.');
+  } catch (cause) {
+    urlError.textContent = /Failed to fetch|NetworkError|CORS/i.test(String(cause?.message || cause))
+      ? 'تعذّر الوصول إلى الرابط من المتصفح. تأكد أنه رابط مباشر، وأن خادم المصدر يسمح بالوصول من مواقع أخرى (CORS).'
+      : `تعذّر جلب الفيديو: ${cause?.message || 'تحقق من الرابط وحاول مرة أخرى.'}`;
+    urlError.hidden = false;
+  } finally {
+    urlButton.disabled = false;
+    urlButton.textContent = 'استخدام الرابط';
+  }
+});
 ['dragenter','dragover'].forEach(type => dropzone.addEventListener(type, event => { event.preventDefault(); dropzone.classList.add('dragging'); }));
 ['dragleave','drop'].forEach(type => dropzone.addEventListener(type, event => { event.preventDefault(); dropzone.classList.remove('dragging'); }));
 dropzone.addEventListener('drop', event => selectFile(event.dataTransfer.files[0]));
@@ -221,11 +268,16 @@ async function verifyFinalFile(rawBytes, sourceProfile) {
   }
 }
 
-function offerResult(bytes, message) {
+function offerResult(bytes, message, options = {}) {
   if (resultUrl) URL.revokeObjectURL(resultUrl);
-  resultUrl = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+  const extension = options.extension || 'mp4';
+  const mime = options.mime || (extension === 'mov' ? 'video/quicktime' : 'video/mp4');
+  const output = bytes instanceof Blob ? bytes : new Blob([bytes], { type: mime });
+  resultUrl = URL.createObjectURL(output);
   download.href = resultUrl;
-  download.download = file.name.replace(/\.(mov|mp4|m4v)$/i, '') + (referenceMode ? '-barhoum-reference.mp4' : '-barhoum-max.mp4');
+  const baseName = file.name.replace(/\.(mov|mp4|m4v)$/i, '');
+  const suffix = options.suffix ?? (referenceMode ? '-barhoum-reference' : '-barhoum-max');
+  download.download = `${baseName}${suffix}.${extension}`;
   title.textContent = 'الملف جاهز';
   detail.textContent = message;
   fill.style.width = '100%';
@@ -260,6 +312,15 @@ prepare.addEventListener('click', async () => {
   try {
     clearError(); progress.hidden = false; prepare.disabled = true; download.hidden = true; uploadGuide.hidden = true; fill.style.width = '4%';
     cancel.hidden = false; cancel.disabled = false;
+    if (selectedMethod === 'original') {
+      setProgress('الملف الأصلي جاهز', 'لم نعدّل الفيديو أو نعيد ترميزه. احفظ النسخة الأصلية كما هي.', 100);
+      offerResult(file, 'هذه نسخة مطابقة للملف الذي اخترته؛ لم تتم معالجته أو رفعه.', {
+        extension: file.name.match(/\.(mov|mp4|m4v)$/i)?.[1]?.toLowerCase() || 'mp4',
+        mime: file.type || 'application/octet-stream',
+        suffix: '-original',
+      });
+      return;
+    }
     const directMessage = referenceMode ? 'الصورة والإطارات بقيت مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح. وإذا ما اشتغل الصوت في معاينة الجوال، هذا متوقع ويشتغل بعد الرفع.' : 'الصورة والإطارات والصوت بقيت مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح.';
     // v24: فيديو الآيفون الأصلي يتجهز بدون تحميله كامل في الذاكرة. نفس الناتج
     // بالضبط، بس الملفات الكبيرة ما عادت تفشل على الجوال.
