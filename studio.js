@@ -9,6 +9,7 @@ const methodPicker = $('#method-picker'), urlField = $('#video-url'), urlButton 
 const coverTool = $('#cover-tool'), coverVideo = $('#cover-preview'), coverTime = $('#cover-time'), coverTimeLabel = $('#cover-time-label');
 let file, previewUrl, resultUrl, ffmpeg, engineReady, packerReady;
 let selectedMethod = 'classic';
+let selectedRoute = 'quick';
 // v2: حالة التشغيل والإلغاء
 let busy = false, cancelled = false, cancelRun = null, engineGeneration = 0;
 const PREPARE_LABEL = 'جهّز الملف';
@@ -97,6 +98,13 @@ preview.addEventListener('loadedmetadata', () => {
   const dimensions = preview.videoWidth && preview.videoHeight ? `، ${preview.videoWidth}×${preview.videoHeight}` : '';
   const duration = Number.isFinite(preview.duration) ? `، ${timeLabel(preview.duration)}` : '';
   $('#file-info').textContent = `${mb(file.size)}${dimensions}${duration} — تُقرأ التفاصيل على جهازك`;
+  $('#media-analysis').hidden = false;
+  $('#stat-resolution').textContent = preview.videoWidth ? `الدقة ${preview.videoWidth}×${preview.videoHeight}` : 'الدقة غير معروفة';
+  $('#stat-duration').textContent = Number.isFinite(preview.duration) ? `المدة ${timeLabel(preview.duration)}` : 'المدة غير معروفة';
+  $('#stat-size').textContent = `الحجم ${mb(file.size)}`;
+  $('#stat-fps').textContent = 'الإطارات: جارٍ الفحص';
+  $('#recommendation').textContent = 'التوصية الأولية: CLASSIC لنسخ الفيديو من دون إعادة ضغط مقصودة.';
+  inspectForDetails(file);
 });
 coverVideo.addEventListener('loadedmetadata', () => {
   coverTime.max = String(Math.max(0, coverVideo.duration || 0));
@@ -145,8 +153,8 @@ function selectFile(next) {
   coverVideo.removeAttribute('src'); coverVideo.load(); coverTool.hidden = true;
   clearError(); urlError.hidden = true; photosNote.hidden = true; file = undefined; selectedMethod = 'classic';
   document.querySelector('input[name="prepare-method"][value="classic"]').checked = true;
-  updateMethodOptions();
-  methodPicker.hidden = true; prepare.disabled = true; prepare.textContent = PREPARE_LABEL; fileCard.hidden = true; maxNote.hidden = true; download.hidden = true; uploadGuide.hidden = true; progress.hidden = true; setStep(1);
+  setRoute('quick');
+  methodPicker.hidden = true; $('#media-analysis').hidden = true; prepare.disabled = true; prepare.textContent = PREPARE_LABEL; fileCard.hidden = true; maxNote.hidden = true; download.hidden = true; uploadGuide.hidden = true; progress.hidden = true; setStep(1);
   if (!isMp4OrMov(next)) return showError('هذا الملف مو فيديو MP4 أو MOV. اختر الفيديو الأصلي من تطبيق «الملفات».');
   // v24: حد الحجم صار وقت التجهيز، لأن فيديو الآيفون الأصلي يتجهز الحين بدون ما ينقرى كامل في الذاكرة.
   file = next; previewUrl = URL.createObjectURL(next); preview.src = previewUrl; coverVideo.src = previewUrl; $('#file-name').textContent = next.name; $('#file-info').textContent = `الحجم ${mb(next.size)}، ونفحصه على جهازك قبل التجهيز`;
@@ -161,6 +169,23 @@ document.querySelectorAll('input[name="prepare-method"]').forEach(option => opti
   updateMethodOptions();
   resetResultForAnotherMethod();
 }));
+function setRoute(route) {
+  selectedRoute = route;
+  document.querySelectorAll('.studio-tab').forEach(tab => {
+    const active = tab.dataset.route === route;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('[data-route-method]').forEach(card => { card.hidden = card.dataset.routeMethod !== route; });
+  const current = document.querySelector('input[name="prepare-method"]:checked');
+  if (!current || current.closest('[data-route-method]')?.dataset.routeMethod !== route) {
+    const first = document.querySelector(`[data-route-method="${route}"] input[name="prepare-method"]`);
+    if (first) { first.checked = true; selectedMethod = first.value; }
+  }
+  updateMethodOptions();
+  resetResultForAnotherMethod();
+}
+document.querySelectorAll('.studio-tab').forEach(tab => tab.addEventListener('click', () => setRoute(tab.dataset.route)));
 function resetResultForAnotherMethod() {
   if (busy || !file) return;
   clearError();
@@ -175,6 +200,7 @@ function updateMethodOptions() {
     classic: 'محليًا: ترتيب MP4 مع نسخ الصورة والإطارات كما هي. قد يعاد تجهيز الصوت للتوافق.',
     original: 'لن نغيّر الملف أو نعيد ترميزه؛ ستحصل على نسخة مطابقة للملف الذي اخترته.',
     lite: 'سيعاد ترميز الفيديو محليًا إلى دقة لا تتجاوز 720p. قد تختلف الصورة عن الأصل بسبب الضغط.',
+    quick: 'سيعاد ترميز الفيديو محليًا إلى H.264 بدقة أقصاها 1080p ومعدل إطارات لا يتجاوز 60.',
     'anti-lag': 'سيعاد ترميز الفيديو محليًا إلى دقة لا تتجاوز 1080p لتقليل حجم الملف؛ هذه ليست نسخة مطابقة للأصل.',
     'quality-fps': 'اختر FPS والدقة القصوى. إعادة الترميز قد تغيّر الصورة؛ لن نرفع معدل الإطارات إلا حسب اختيارك.',
     fps: 'اختر معدل الإطارات فقط. لا يُسمح برفعه فوق سرعة المصدر حتى لا نكرر الإطارات؛ إعادة الترميز قد تغيّر الصورة.',
@@ -186,6 +212,30 @@ function updateMethodOptions() {
     : selectedMethod === 'original'
       ? 'لا نغيّر الملف ولا نعيد ترميزه؛ ستحصل على نسخة مطابقة للمصدر.'
       : 'هذه الطريقة تعيد ترميز الصورة محليًا؛ قد تتغير الجودة واللون مقارنة بالأصل. راجع الإعدادات ثم افحص الملف قبل رفعه.';
+}
+async function inspectForDetails(selected) {
+  try {
+    const api = await within(packer(), 45000, 'انتهت مهلة تشغيل فاحص الفيديو.');
+    const source = new api.Input({ source: new api.BlobSource(selected), formats: api.ALL_FORMATS });
+    try {
+      const [video, audio] = await Promise.all([source.getPrimaryVideoTrack(), source.getPrimaryAudioTrack()]);
+      if (!video) throw new Error('no video');
+      const [codec, metrics, width, height, audioCodec] = await Promise.all([
+        video.getCodec(), video.computeFrameRateMetrics({ targetPacketCount: 64 }),
+        video.getCodedWidth(), video.getCodedHeight(), audio?.getCodec(),
+      ]);
+      if (file !== selected) return;
+      const fps = metrics.bestGuessFrameRate;
+      $('#stat-resolution').textContent = `الدقة ${width}×${height}`;
+      $('#stat-fps').textContent = `الإطارات ${fps.toFixed(2)} FPS`;
+      const label = codec === 'hevc' ? 'HEVC/H.265' : codec === 'avc' ? 'H.264' : String(codec || 'غير معروف');
+      $('#recommendation').textContent = fps > 60.5
+        ? `الفحص: ${label}، صوت ${audioCodec || 'غير موجود'}. اختر TikTok ثم FPS Method وحدد 60؛ التحويل يعيد الترميز وقد يغيّر الصورة.`
+        : `الفحص: ${label}، صوت ${audioCodec || 'غير موجود'}. التوصية: CLASSIC لنسخ الفيديو محليًا دون إعادة ضغط مقصودة.`;
+    } finally { source.dispose?.(); }
+  } catch {
+    if (file === selected) $('#stat-fps').textContent = 'معدل الإطارات غير متاح';
+  }
 }
 urlButton.addEventListener('click', async () => {
   if (busy) return;
@@ -307,7 +357,7 @@ async function inspectSource(selected) {
     if (!channels || channels > 2 || ![44100, 48000].includes(sampleRate)) {
       throw new Error('صوت هذا الفيديو غير مدعوم. المدعوم AAC ستيريو بتردد 44.1 أو 48 كيلوهرتز، مثل تصوير كاميرا الجوال.');
     }
-    if (Math.max(width, height) > 3840 || frameRate.bestGuessFrameRate > 60.5) {
+    if (Math.max(width, height) > 3840 || (frameRate.bestGuessFrameRate > 60.5 && !['fps', 'quality-fps', 'instagram', 'quick'].includes(selectedMethod))) {
       throw new Error(HIGH_FPS_MESSAGE);
     }
     return { codec: videoCodec, width, height, frameRate: frameRate.bestGuessFrameRate };
@@ -341,6 +391,7 @@ async function transcodeLocally(method, sourceProfile, step) {
   if (isAppleMobile && file.size > IOS_ENGINE_MAX) throw new Error(IOS_ENGINE_MESSAGE);
   const settings = {
     lite: { maxEdge: 720, crf: '27', label: 'LITE 720p' },
+    quick: { maxEdge: 1080, crf: '23', label: 'Quick' },
     'anti-lag': { maxEdge: 1080, crf: '25', label: 'Anti Lag 1080p' },
     'quality-fps': { maxEdge: Number($('#export-size').value) || 1080, crf: '21', label: 'MAX QUALITY + FPS' },
     fps: { maxEdge: 3840, crf: '21', label: 'FPS Method' },
@@ -474,7 +525,7 @@ prepare.addEventListener('click', async () => {
     if (selectedMethod !== 'classic') {
       const profile = await step(inspectSource(file));
       const output = await step(transcodeLocally(selectedMethod, profile, step));
-      const labels = { lite: 'LITE 720p', 'anti-lag': 'Anti Lag', 'quality-fps': 'MAX QUALITY + FPS', fps: 'FPS Method', instagram: 'Instagram Reels' };
+      const labels = { lite: 'LITE 720p', quick: 'Quick', 'anti-lag': 'Anti Lag', 'quality-fps': 'MAX QUALITY + FPS', fps: 'FPS Method', instagram: 'Instagram Reels' };
       offerResult(output, `اكتمل ${labels[selectedMethod]} محليًا. فُحص ترميز الفيديو والدقة والصوت قبل إتاحة التنزيل.`, {
         extension: 'mp4', mime: 'video/mp4', suffix: `-barhoum-${selectedMethod}`,
       });
