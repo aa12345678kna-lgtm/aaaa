@@ -6,6 +6,7 @@ const referenceMode = new URLSearchParams(location.search).get('mode') !== 'norm
 const input = $('#video-file'), dropzone = $('#dropzone'), fileCard = $('#file-card'), preview = $('#file-preview'), maxNote = $('#max-note');
 const prepare = $('#prepare'), error = $('#error'), progress = $('#progress'), title = $('#progress-title'), detail = $('#progress-detail'), fill = $('#bar-fill'), download = $('#download'), uploadGuide = $('#upload-guide'), cancel = $('#cancel');
 const methodPicker = $('#method-picker'), urlField = $('#video-url'), urlButton = $('#use-video-url'), urlError = $('#url-error');
+const coverTool = $('#cover-tool'), coverVideo = $('#cover-preview'), coverTime = $('#cover-time'), coverTimeLabel = $('#cover-time-label');
 let file, previewUrl, resultUrl, ffmpeg, engineReady, packerReady;
 let selectedMethod = 'classic';
 // v2: حالة التشغيل والإلغاء
@@ -91,6 +92,47 @@ const photosNote = $('#photos-note');
 const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const looksPhotosCopy = f => isAppleMobile && /\.mov$/.test(f.name || '');
 preview.addEventListener('loadeddata', () => { preview.currentTime = 0; preview.pause(); });
+preview.addEventListener('loadedmetadata', () => {
+  if (!file) return;
+  const dimensions = preview.videoWidth && preview.videoHeight ? `، ${preview.videoWidth}×${preview.videoHeight}` : '';
+  const duration = Number.isFinite(preview.duration) ? `، ${timeLabel(preview.duration)}` : '';
+  $('#file-info').textContent = `${mb(file.size)}${dimensions}${duration} — تُقرأ التفاصيل على جهازك`;
+});
+coverVideo.addEventListener('loadedmetadata', () => {
+  coverTime.max = String(Math.max(0, coverVideo.duration || 0));
+  coverTime.value = '0';
+  coverTimeLabel.textContent = '0:00.00';
+});
+const timeLabel = seconds => {
+  const safe = Math.max(0, Number(seconds) || 0);
+  const minutes = Math.floor(safe / 60);
+  return `${minutes}:${String(Math.floor(safe % 60)).padStart(2, '0')}.${String(Math.floor((safe % 1) * 100)).padStart(2, '0')}`;
+};
+function seekCover(seconds) {
+  if (!Number.isFinite(coverVideo.duration)) return;
+  const time = Math.min(Math.max(0, seconds), Math.max(0, coverVideo.duration - 0.01));
+  coverTime.value = String(time);
+  coverTimeLabel.textContent = timeLabel(time);
+  coverVideo.currentTime = time;
+}
+coverTime.addEventListener('input', () => seekCover(Number(coverTime.value)));
+$('#cover-back').addEventListener('click', () => seekCover(Number(coverTime.value) - 0.05));
+$('#cover-forward').addEventListener('click', () => seekCover(Number(coverTime.value) + 0.05));
+$('#save-cover').addEventListener('click', async () => {
+  if (coverVideo.seeking) await Promise.race([new Promise(resolve => coverVideo.addEventListener('seeked', resolve, { once: true })), new Promise(resolve => setTimeout(resolve, 1500))]);
+  if (coverVideo.readyState < 2 || !coverVideo.videoWidth) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = coverVideo.videoWidth; canvas.height = coverVideo.videoHeight;
+  const context = canvas.getContext('2d');
+  context.drawImage(coverVideo, 0, 0, canvas.width, canvas.height);
+  canvas.toBlob(blob => {
+    if (!blob) return;
+    const href = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = href; anchor.download = `${file.name.replace(/\.(mov|mp4|m4v)$/i, '')}-cover.jpg`;
+    anchor.click(); setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }, 'image/jpeg', 0.92);
+});
 $('#photos-continue').addEventListener('click', () => {
   if (!file || busy) return;
   photosNote.hidden = true; maxNote.hidden = false; methodPicker.hidden = false; prepare.disabled = false; setStep(2);
@@ -100,12 +142,14 @@ function selectFile(next) {
   if (!next || busy) return;
   if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = undefined; }
   preview.removeAttribute('src'); preview.load();
+  coverVideo.removeAttribute('src'); coverVideo.load(); coverTool.hidden = true;
   clearError(); urlError.hidden = true; photosNote.hidden = true; file = undefined; selectedMethod = 'classic';
   document.querySelector('input[name="prepare-method"][value="classic"]').checked = true;
+  updateMethodOptions();
   methodPicker.hidden = true; prepare.disabled = true; prepare.textContent = PREPARE_LABEL; fileCard.hidden = true; maxNote.hidden = true; download.hidden = true; uploadGuide.hidden = true; progress.hidden = true; setStep(1);
   if (!isMp4OrMov(next)) return showError('هذا الملف مو فيديو MP4 أو MOV. اختر الفيديو الأصلي من تطبيق «الملفات».');
   // v24: حد الحجم صار وقت التجهيز، لأن فيديو الآيفون الأصلي يتجهز الحين بدون ما ينقرى كامل في الذاكرة.
-  file = next; previewUrl = URL.createObjectURL(next); preview.src = previewUrl; $('#file-name').textContent = next.name; $('#file-info').textContent = `الحجم ${mb(next.size)}، ونفحصه على جهازك قبل التجهيز`;
+  file = next; previewUrl = URL.createObjectURL(next); preview.src = previewUrl; coverVideo.src = previewUrl; $('#file-name').textContent = next.name; $('#file-info').textContent = `الحجم ${mb(next.size)}، ونفحصه على جهازك قبل التجهيز`;
   fileCard.hidden = false;
   if (looksPhotosCopy(next)) { photosNote.hidden = false; return; }
   maxNote.hidden = false; methodPicker.hidden = false; prepare.disabled = false; setStep(2);
@@ -114,10 +158,35 @@ input.addEventListener('change', () => selectFile(input.files[0]));
 $('#change-file').addEventListener('click', () => { if (!busy) input.click(); });
 document.querySelectorAll('input[name="prepare-method"]').forEach(option => option.addEventListener('change', () => {
   selectedMethod = option.value;
-  $('#method-note').textContent = selectedMethod === 'original'
-    ? 'لن نغيّر الملف أو نعيد ترميزه؛ ستحصل على نسخة مطابقة للملف الذي اخترته.'
-    : 'المعالجة تتم على جهازك. نرتب الحاوية والصوت عند الحاجة ونبقي الصورة والإطارات دون إعادة ترميز.';
+  updateMethodOptions();
+  resetResultForAnotherMethod();
 }));
+function resetResultForAnotherMethod() {
+  if (busy || !file) return;
+  clearError();
+  progress.hidden = true; download.hidden = true; uploadGuide.hidden = true; coverTool.hidden = true;
+  prepare.disabled = false; prepare.textContent = PREPARE_LABEL; setStep(2);
+}
+['#export-fps', '#export-size'].forEach(selector => $(selector).addEventListener('change', resetResultForAnotherMethod));
+function updateMethodOptions() {
+  const custom = selectedMethod === 'quality-fps' || selectedMethod === 'fps' || selectedMethod === 'instagram';
+  $('#export-options').hidden = !custom;
+  const notes = {
+    classic: 'محليًا: ترتيب MP4 مع نسخ الصورة والإطارات كما هي. قد يعاد تجهيز الصوت للتوافق.',
+    original: 'لن نغيّر الملف أو نعيد ترميزه؛ ستحصل على نسخة مطابقة للملف الذي اخترته.',
+    lite: 'سيعاد ترميز الفيديو محليًا إلى دقة لا تتجاوز 720p. قد تختلف الصورة عن الأصل بسبب الضغط.',
+    'anti-lag': 'سيعاد ترميز الفيديو محليًا إلى دقة لا تتجاوز 1080p لتقليل حجم الملف؛ هذه ليست نسخة مطابقة للأصل.',
+    'quality-fps': 'اختر FPS والدقة القصوى. إعادة الترميز قد تغيّر الصورة؛ لن نرفع معدل الإطارات إلا حسب اختيارك.',
+    fps: 'اختر معدل الإطارات فقط. لا يُسمح برفعه فوق سرعة المصدر حتى لا نكرر الإطارات؛ إعادة الترميز قد تغيّر الصورة.',
+    instagram: 'نسخة تجريبية محلية حتى 1440p. يحافظ الملف على الألوان SDR؛ تحويل HDR إلى SDR غير متاح.'
+  };
+  $('#method-note').textContent = notes[selectedMethod] || notes.classic;
+  $('#max-note span').textContent = selectedMethod === 'classic'
+    ? 'نفحص الفيديو ونرتّب ملف MP4 محليًا مع نسخ الصورة والإطارات كما هي. قد نعيد تجهيز الصوت للتوافق.'
+    : selectedMethod === 'original'
+      ? 'لا نغيّر الملف ولا نعيد ترميزه؛ ستحصل على نسخة مطابقة للمصدر.'
+      : 'هذه الطريقة تعيد ترميز الصورة محليًا؛ قد تتغير الجودة واللون مقارنة بالأصل. راجع الإعدادات ثم افحص الملف قبل رفعه.';
+}
 urlButton.addEventListener('click', async () => {
   if (busy) return;
   urlError.hidden = true;
@@ -268,6 +337,87 @@ async function verifyFinalFile(rawBytes, sourceProfile) {
   }
 }
 
+async function transcodeLocally(method, sourceProfile, step) {
+  if (isAppleMobile && file.size > IOS_ENGINE_MAX) throw new Error(IOS_ENGINE_MESSAGE);
+  const settings = {
+    lite: { maxEdge: 720, crf: '27', label: 'LITE 720p' },
+    'anti-lag': { maxEdge: 1080, crf: '25', label: 'Anti Lag 1080p' },
+    'quality-fps': { maxEdge: Number($('#export-size').value) || 1080, crf: '21', label: 'MAX QUALITY + FPS' },
+    fps: { maxEdge: 3840, crf: '21', label: 'FPS Method' },
+    instagram: { maxEdge: Number($('#export-size').value) || 1440, crf: '20', label: 'Instagram Reels' },
+  }[method];
+  if (!settings) throw new Error('اختر طريقة تجهيز مدعومة.');
+  const requestedFps = (method === 'quality-fps' || method === 'fps' || method === 'instagram') ? $('#export-fps').value : 'source';
+  const fps = requestedFps === 'source'
+    ? (sourceProfile.frameRate > 60.5 ? 60 : null)
+    : Number(requestedFps);
+  if (fps && sourceProfile.frameRate + 0.5 < fps) throw new Error(`المقطع الأصلي يصوّر بنحو ${sourceProfile.frameRate.toFixed(1)} إطارًا. لن نكرر الإطارات لرفعه إلى ${fps}؛ اختر FPS مثل الأصل أو قيمة أقل.`);
+  const maxWidth = settings.maxEdge >= 3840 ? 3840 : settings.maxEdge >= 1440 ? 2560 : settings.maxEdge >= 1080 ? 1920 : 1280;
+  const maxHeight = settings.maxEdge >= 3840 ? 3840 : settings.maxEdge >= 1440 ? 1440 : settings.maxEdge >= 1080 ? 1080 : 720;
+  const filters = [];
+  if (fps) filters.push(`fps=${fps}`);
+  if (method !== 'fps') filters.push(`scale=w='min(${maxWidth},iw)':h='min(${maxHeight},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2`);
+  const instance = await step(engine());
+  const stamp = Date.now();
+  const mountPoint = `/barhoum-transcode-${stamp}`;
+  const sourceName = `input-${stamp}.${file.name.match(/\.(mov|mp4|m4v)$/i)?.[1]?.toLowerCase() || 'mp4'}`;
+  const outputName = `barhoum-${method}-${stamp}.mp4`;
+  let inputPath = sourceName;
+  try {
+    setProgress('جاري تجهيز محرك التحويل…', `إنشاء نسخة ${settings.label} داخل متصفحك. الفيديو لا يغادر جهازك.`, 12);
+    let mounted = false;
+    try {
+      await step(instance.createDir(mountPoint));
+      mounted = await step(instance.mount('WORKERFS', { blobs: [{ name: sourceName, data: file }] }, mountPoint));
+    } catch (cause) {
+      if (isCancel(cause)) throw cause;
+    }
+    if (mounted) inputPath = `${mountPoint}/${sourceName}`;
+    else await step(instance.writeFile(sourceName, new Uint8Array(await step(file.arrayBuffer()))));
+    const args = [
+      '-y', '-noautorotate', '-i', inputPath,
+      '-map', '0:v:0', '-map', '0:a?', '-map_metadata', '0', '-map_chapters', '-1',
+      ...(filters.length ? ['-vf', filters.join(',')] : []), '-fps_mode', fps ? 'cfr' : 'passthrough',
+      '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', settings.crf, '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k',
+      '-movflags', '+faststart', '-f', 'mp4', outputName,
+    ];
+    setProgress('جاري تحويل الفيديو على جهازك…', `نسخة ${settings.label} — نعيد ترميز الفيديو محليًا.`, 20);
+    const exitCode = await step(instance.exec(args));
+    if (exitCode !== 0) throw new Error(`تعذّر ترميز الفيديو (رمز ${exitCode}).`);
+    setProgress('جاري التحقق من النتيجة…', 'نتأكد من الترميز والدقة والصوت قبل التنزيل.', 88);
+    const raw = await step(instance.readFile(outputName));
+    const output = new Blob([raw], { type: 'video/mp4' });
+    releaseEngine();
+    await step(verifyTranscodedFile(output, settings.maxEdge, fps));
+    return output;
+  } catch (cause) {
+    releaseEngine();
+    if (/Unknown encoder|Encoder .* not found|No such filter/i.test(String(cause?.message || cause))) {
+      throw new Error('محرك التحويل في هذا المتصفح لا يدعم الترميز المطلوب. استخدم طريقة CLASSIC أو الملف الأصلي.');
+    }
+    throw cause;
+  }
+}
+
+async function verifyTranscodedFile(blob, maxEdge, requestedFps) {
+  const api = await packer();
+  const input = new api.Input({ source: new api.BlobSource(blob), formats: api.ALL_FORMATS });
+  try {
+    const [video, audio] = await Promise.all([input.getPrimaryVideoTrack(), input.getPrimaryAudioTrack()]);
+    if (!video) throw new Error('فشل فحص الفيديو الناتج.');
+    const [codec, width, height, audioCodec, sampleRate, channels, metrics] = await Promise.all([
+      video.getCodec(), video.getCodedWidth(), video.getCodedHeight(), audio?.getCodec(),
+      audio?.getSampleRate(), audio?.getNumberOfChannels(), video.computeFrameRateMetrics({ targetPacketCount: 64 }),
+    ]);
+    if (codec !== 'avc' || Math.max(width, height) > maxEdge + 2) throw new Error('فشل فحص الترميز أو الدقة في الملف الناتج؛ لم نتيح تنزيله.');
+    if (audio && (audioCodec !== 'aac' || sampleRate !== 48000 || channels !== 2)) throw new Error('فشل فحص الصوت في الملف الناتج؛ لم نتيح تنزيله.');
+    if (requestedFps && Math.abs(metrics.bestGuessFrameRate - requestedFps) > 1.5) throw new Error('معدل الإطارات في الملف الناتج لا يطابق الاختيار؛ لم نتيح تنزيله.');
+  } finally {
+    input.dispose?.();
+  }
+}
+
 function offerResult(bytes, message, options = {}) {
   if (resultUrl) URL.revokeObjectURL(resultUrl);
   const extension = options.extension || 'mp4';
@@ -281,7 +431,7 @@ function offerResult(bytes, message, options = {}) {
   title.textContent = 'الملف جاهز';
   detail.textContent = message;
   fill.style.width = '100%';
-  download.hidden = false; uploadGuide.hidden = false; prepare.textContent = 'تم التجهيز'; setStep(3);
+  download.hidden = false; uploadGuide.hidden = false; coverTool.hidden = false; prepare.disabled = false; prepare.textContent = 'جهّز طريقة أخرى'; setStep(3);
   // بعد آخر مقطع مجاني ما نفتح نافذة الكود فوق زر الحفظ؛ تنفتح في المرة الجاية.
 }
 
@@ -310,7 +460,7 @@ prepare.addEventListener('click', async () => {
   cancelSignal.catch(() => {});
   const step = promise => Promise.race([promise, cancelSignal]);
   try {
-    clearError(); progress.hidden = false; prepare.disabled = true; download.hidden = true; uploadGuide.hidden = true; fill.style.width = '4%';
+    clearError(); progress.hidden = false; prepare.disabled = true; download.hidden = true; uploadGuide.hidden = true; coverTool.hidden = true; fill.style.width = '4%';
     cancel.hidden = false; cancel.disabled = false;
     if (selectedMethod === 'original') {
       setProgress('الملف الأصلي جاهز', 'لم نعدّل الفيديو أو نعيد ترميزه. احفظ النسخة الأصلية كما هي.', 100);
@@ -318,6 +468,15 @@ prepare.addEventListener('click', async () => {
         extension: file.name.match(/\.(mov|mp4|m4v)$/i)?.[1]?.toLowerCase() || 'mp4',
         mime: file.type || 'application/octet-stream',
         suffix: '-original',
+      });
+      return;
+    }
+    if (selectedMethod !== 'classic') {
+      const profile = await step(inspectSource(file));
+      const output = await step(transcodeLocally(selectedMethod, profile, step));
+      const labels = { lite: 'LITE 720p', 'anti-lag': 'Anti Lag', 'quality-fps': 'MAX QUALITY + FPS', fps: 'FPS Method', instagram: 'Instagram Reels' };
+      offerResult(output, `اكتمل ${labels[selectedMethod]} محليًا. فُحص ترميز الفيديو والدقة والصوت قبل إتاحة التنزيل.`, {
+        extension: 'mp4', mime: 'video/mp4', suffix: `-barhoum-${selectedMethod}`,
       });
       return;
     }
@@ -426,7 +585,7 @@ prepare.addEventListener('click', async () => {
     // v3: انقطاع الشبكة أو فشل تنزيل الأدوات له رسالة خاصة بدل الرسالة العامة
     if (reason.includes('مهلة') || /fetch|import|network|load failed/i.test(reason)) {
       showError('ما قدرنا ننزّل أدوات التجهيز، أو تأخر تنزيلها. تأكد من اتصال الإنترنت، وافتح الرابط في Safari أو Chrome مباشرة، ثم اضغط «تغيير» واختر الفيديو مرة ثانية.');
-    } else if (/^(هذا الملف|هذا الفيديو|صوت هذا|فشل فحص|ما قدرنا)/.test(reason)) {
+    } else if (/^(هذا الملف|هذا الفيديو|صوت هذا|فشل فحص|ما قدرنا|المقطع الأصلي|تعذّر ترميز|محرك التحويل)/.test(reason)) {
       showError(reason);
     } else {
       showError('ما قدرنا نجهّز الملف على هذا الجهاز. تأكد إنك اخترت الفيديو من «الملفات» مو من «الصور»، وسكّر التبويبات الثانية، ثم اضغط «تغيير» واختر الفيديو مرة ثانية.');

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap">
-  <link rel="stylesheet" href="../site.css?v=20">
+  <link rel="stylesheet" href="../site.css?v=22">
   <script src="../inapp.js?v=2" defer></script>
   <link rel="icon" type="image/svg+xml" href="../brand/logo.svg?v=2">
   <link rel="apple-touch-icon" href="../brand/icon-180.png?v=3">
@@ -59,6 +59,17 @@
           <h2 id="method-title">اختر طريقة التجهيز</h2>
           <label class="method-card"><input type="radio" name="prepare-method" value="classic" checked><span><b>CLASSIC — موصى به</b><small>يجهّز ملف MP4 محليًا مع الحفاظ على الصورة والإطارات دون إعادة ترميزها. قد يعيد تجهيز الصوت للتوافق.</small></span></label>
           <label class="method-card"><input type="radio" name="prepare-method" value="original"><span><b>الملف الأصلي</b><small>ينزّل نفس الملف دون تغيير أو معالجة. قد لا تقبله بعض منصات الرفع بصيغته الحالية.</small></span></label>
+          <label class="method-card"><input type="radio" name="prepare-method" value="lite"><span><b>LITE — 720p</b><small>ينشئ نسخة MP4 أصغر محليًا بدقة لا تتجاوز 720p مع إبقاء معدل الإطارات الأصلي. لا تستخدمه لمقاطع HDR.</small></span></label>
+          <label class="method-card"><input type="radio" name="prepare-method" value="anti-lag"><span><b>Anti Lag — حتى 1080p</b><small>يعيد ترميز نسخة أخف محليًا لتسهيل تشغيلها وتحريرها؛ الصورة الناتجة ليست نسخة مطابقة للأصل. SDR فقط.</small></span></label>
+          <label class="method-card"><input type="radio" name="prepare-method" value="quality-fps"><span><b>MAX QUALITY + FPS</b><small>يعيد ترميز الفيديو إلى MP4 مع تحديد معدل الإطارات والدقة؛ اختر الإعدادات بعد تحديد الطريقة. SDR فقط.</small></span></label>
+          <label class="method-card"><input type="radio" name="prepare-method" value="fps"><span><b>FPS Method</b><small>ينشئ MP4 جديدًا بمعدل الإطارات الذي تختاره. لا يرفع FPS بتكرار الإطارات، وقد يقلّ عددها إذا اخترت قيمة أقل؛ إعادة الترميز قد تغيّر الصورة.</small></span></label>
+          <label class="method-card"><input type="radio" name="prepare-method" value="instagram"><span><b>Instagram Reels — تجريبي</b><small>ينشئ ملف MP4 محليًا مناسبًا للرفع من الجوال لمقاطع SDR. لا يدعم تحويل HDR إلى SDR في هذه النسخة.</small></span></label>
+          <div id="export-options" class="export-options" hidden>
+            <label for="export-fps">معدل الإطارات</label>
+            <select id="export-fps"><option value="source">مثل الأصل (حتى 60)</option><option value="30">30 إطارًا في الثانية</option><option value="60">60 إطارًا في الثانية</option></select>
+            <label for="export-size">أقصى دقة</label>
+            <select id="export-size"><option value="1080">1080p</option><option value="1440">1440p</option></select>
+          </div>
           <p id="method-note" class="method-note">المعالجة تتم على جهازك. ملف الفيديو لا يُرسل إلى خادم برهوم.</p>
         </section>
         <div id="error" class="notice error" role="alert" hidden></div>
@@ -75,6 +86,16 @@
         </div>
 
         <a id="download" class="btn save block" hidden download>احفظ الملف</a>
+
+        <section id="cover-tool" class="cover-tool" hidden aria-labelledby="cover-title">
+          <h2 id="cover-title">اختيار إطار غلاف اختياري</h2>
+          <p>استخرج صورة JPG من الفيديو نفسه. الصورة لا تغيّر ملف الفيديو.</p>
+          <video id="cover-preview" class="cover-preview" muted playsinline preload="metadata" aria-label="معاينة إطار الغلاف"></video>
+          <label for="cover-time">حرّك المؤشر إلى الإطار المناسب</label>
+          <input id="cover-time" type="range" min="0" max="0" step="0.01" value="0">
+          <div class="cover-actions"><button id="cover-back" class="chip" type="button">− 0.05 ثانية</button><span id="cover-time-label">0:00.00</span><button id="cover-forward" class="chip" type="button">+ 0.05 ثانية</button></div>
+          <button id="save-cover" class="btn block" type="button">حفظ صورة JPG</button>
+        </section>
 
         <div id="upload-guide" class="after" hidden>
           <b>بعد الحفظ، ارفعه من المتصفح بهالطريقة</b>
@@ -109,6 +130,6 @@
       برهوم أداة مستقلة، وما لها علاقة بشركة TikTok.
     </footer>
   </div>
-  <script type="module" src="../studio.js?v=42"></script>
+  <script type="module" src="../studio.js?v=46"></script>
 </body>
 </html>

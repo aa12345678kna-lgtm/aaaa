@@ -184,7 +184,18 @@ h3{font-size:18px;line-height:1.5;margin:0;font-weight:600}
 .method-card span,.method-card b,.method-card small{display:block}
 .method-card b{font-size:15px}
 .method-card small{margin-top:3px;color:var(--muted);font-size:13px;line-height:1.55}
+.export-options{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:12px 0;padding:12px;border-radius:12px;background:#F7F9FC}
+.export-options label{align-self:end;font-size:13px;font-weight:600}
+.export-options select{width:100%;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:14px var(--body)}
 .method-note{margin:10px 0 0;color:var(--muted);font-size:13px}
+.cover-tool{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.cover-tool h2{margin:0;font-size:18px}
+.cover-tool p,.cover-tool label{display:block;margin:5px 0 10px;color:var(--muted);font-size:14px}
+.cover-preview{display:block;width:100%;max-height:420px;aspect-ratio:9/16;object-fit:contain;border-radius:12px;background:#111}
+.cover-tool input[type=range]{display:block;width:100%;accent-color:var(--focus)}
+.cover-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 12px}
+.cover-actions .chip{min-height:38px;padding-inline:10px;font-size:13px}
+.cover-actions span{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
 @media(max-width:480px){.url-row{flex-direction:column}.url-row .btn{width:100%}}
 
 /* الدليل */
