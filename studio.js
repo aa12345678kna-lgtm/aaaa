@@ -514,15 +514,6 @@ prepare.addEventListener('click', async () => {
       }
     }
     const sourceProfile = await step(inspectSource(file));
-    // فيديوهات H.264 من بعض الجوالات تحمل مصفوفة دوران خاصة؛ إعادة تغليفها
-    // قد تجعل تيك توك يعرضها مقسومة. نسلم الأصل كما هو بدل إتلاف بيانات الاتجاه.
-    if (sourceProfile.codec === 'avc') {
-      setProgress('جاري تجهيز الملف…', 'نحافظ على الفيديو الأصلي كما صوّرته، بدون إعادة معالجة.', 88);
-      const extension = file.name.match(/\.(mov|mp4|m4v)$/i)?.[1]?.toLowerCase() || 'mp4';
-      const mime = file.type || (extension === 'mov' ? 'video/quicktime' : 'video/mp4');
-      offerResult(file, 'هذا الملف الأصلي بدون إعادة ضغط أو تغيير في الاتجاه. احفظه ثم ارفعه إلى تيك توك.', { extension, mime });
-      return;
-    }
     const instance = await step(engine());
     const extension = file.name.match(/\.[^.]+$/)?.[0] || '.mov';
     let inputName = `source-${Date.now()}${extension}`;
@@ -545,8 +536,7 @@ prepare.addEventListener('click', async () => {
     // Keep the source's Apple stream handlers, but clear the old recording date
     // from the new container. This matches the clean local-delivery shape we
     // validated without touching the HEVC picture stream.
-    // Use a standard ISO MP4 container; some Android gallery indexers reject QuickTime/MOV saved as .mp4.
-    const args = ['-noautorotate', '-i', inputName, '-map', '0:v:0', '-map', '0:a?', '-map_metadata', '0', '-map_chapters', '-1', '-metadata', 'creation_time=', '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mp4', outputName];
+    const args = ['-noautorotate', '-i', inputName, '-map', '0:v:0', '-map', '0:a?', '-map_metadata', '0', '-map_chapters', '-1', '-metadata', 'creation_time=', '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mov', outputName];
     // v27: نحجز مكان الناتج مرة وحدة بحجم الملف تقريباً (يقلل نسخ الذاكرة داخل المحرك).
     try { await step(instance.writeFile('/barhoum-reserve', new TextEncoder().encode(String(file.size + 32 * 1024 * 1024)))); }
     catch (cause) { if (isCancel(cause)) throw cause; }
