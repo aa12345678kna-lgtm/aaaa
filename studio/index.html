@@ -55,23 +55,7 @@
           <small>يُقرأ الرابط في متصفحك مباشرة. يجب أن يسمح مصدر الفيديو بالوصول من مواقع أخرى (CORS). لا يُرفع الفيديو إلى خادم برهوم.</small>
           <div id="url-error" class="notice error" role="alert" hidden></div>
         </details>
-        <section id="method-picker" class="method-picker" aria-labelledby="method-title" hidden>
-          <h2 id="method-title">اختر طريقة التجهيز</h2>
-          <label class="method-card"><input type="radio" name="prepare-method" value="classic" checked><span><b>CLASSIC — موصى به</b><small>يجهّز ملف MP4 محليًا مع الحفاظ على الصورة والإطارات دون إعادة ترميزها. قد يعيد تجهيز الصوت للتوافق.</small></span></label>
-          <label class="method-card"><input type="radio" name="prepare-method" value="original"><span><b>الملف الأصلي</b><small>ينزّل نفس الملف دون تغيير أو معالجة. قد لا تقبله بعض منصات الرفع بصيغته الحالية.</small></span></label>
-          <label class="method-card"><input type="radio" name="prepare-method" value="lite"><span><b>LITE — 720p</b><small>ينشئ نسخة MP4 أصغر محليًا بدقة لا تتجاوز 720p مع إبقاء معدل الإطارات الأصلي. لا تستخدمه لمقاطع HDR.</small></span></label>
-          <label class="method-card"><input type="radio" name="prepare-method" value="anti-lag"><span><b>Anti Lag — حتى 1080p</b><small>يعيد ترميز نسخة أخف محليًا لتسهيل تشغيلها وتحريرها؛ الصورة الناتجة ليست نسخة مطابقة للأصل. SDR فقط.</small></span></label>
-          <label class="method-card"><input type="radio" name="prepare-method" value="quality-fps"><span><b>MAX QUALITY + FPS</b><small>يعيد ترميز الفيديو إلى MP4 مع تحديد معدل الإطارات والدقة؛ اختر الإعدادات بعد تحديد الطريقة. SDR فقط.</small></span></label>
-          <label class="method-card"><input type="radio" name="prepare-method" value="fps"><span><b>FPS Method</b><small>ينشئ MP4 جديدًا بمعدل الإطارات الذي تختاره. لا يرفع FPS بتكرار الإطارات، وقد يقلّ عددها إذا اخترت قيمة أقل؛ إعادة الترميز قد تغيّر الصورة.</small></span></label>
-          <label class="method-card"><input type="radio" name="prepare-method" value="instagram"><span><b>Instagram Reels — تجريبي</b><small>ينشئ ملف MP4 محليًا مناسبًا للرفع من الجوال لمقاطع SDR. لا يدعم تحويل HDR إلى SDR في هذه النسخة.</small></span></label>
-          <div id="export-options" class="export-options" hidden>
-            <label for="export-fps">معدل الإطارات</label>
-            <select id="export-fps"><option value="source">مثل الأصل (حتى 60)</option><option value="30">30 إطارًا في الثانية</option><option value="60">60 إطارًا في الثانية</option></select>
-            <label for="export-size">أقصى دقة</label>
-            <select id="export-size"><option value="1080">1080p</option><option value="1440">1440p</option></select>
-          </div>
-          <p id="method-note" class="method-note">المعالجة تتم على جهازك. ملف الفيديو لا يُرسل إلى خادم برهوم.</p>
-        </section>
+
         <div id="error" class="notice error" role="alert" hidden></div>
         <div id="photos-note" class="notice warn" role="alert" hidden><b>هذا الفيديو انضغط قبل ما يوصلنا</b><span>اخترته من «مكتبة الصور»، والآيفون يضغط الفيديو من هناك ويصغّر حجمه. عشان تحافظ على الجودة الأصلية: افتح المقطع في «الصور»، اضغط زر المشاركة ثم «حفظ في الملفات». بعدها اضغط «تغيير»، ثم «تصفح»، واختر المقطع.</span><button id="photos-continue" class="cancel" type="button">الملف أصلي، كمّل</button></div>
         <div id="max-note" class="notice" hidden><b>قبل التجهيز</b><span>نفحص الفيديو، ثم ننسخ الصورة والإطارات كما هي داخل ملف جاهز للرفع. ما فيه ضغط ولا تصغير. وبعض مشغلات الجوال ما تشغّل صوت الملف الجاهز قبل الرفع، وهذا متوقع.</span></div>
@@ -130,6 +114,6 @@
       برهوم أداة مستقلة، وما لها علاقة بشركة TikTok.
     </footer>
   </div>
-  <script type="module" src="../studio.js?v=47"></script>
+  <script type="module" src="../studio.js?v=48"></script>
 </body>
 </html>

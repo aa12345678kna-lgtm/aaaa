@@ -176,18 +176,6 @@ h3{font-size:18px;line-height:1.5;margin:0;font-weight:600}
 .url-row{display:flex;gap:8px;align-items:stretch}
 .url-row input{min-width:0;flex:1;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:14px var(--body);direction:ltr;text-align:left}
 .url-row .btn{flex:none;min-height:44px;padding-inline:14px}
-.method-picker{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
-.method-picker h2{margin:0 0 10px;font-size:18px}
-.method-card{display:flex;align-items:flex-start;gap:10px;margin:8px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
-.method-card:has(input:checked){border-color:var(--focus);box-shadow:0 0 0 2px color-mix(in srgb,var(--focus) 22%,transparent)}
-.method-card input{flex:none;margin:4px 0 0;accent-color:var(--ink)}
-.method-card span,.method-card b,.method-card small{display:block}
-.method-card b{font-size:15px}
-.method-card small{margin-top:3px;color:var(--muted);font-size:13px;line-height:1.55}
-.export-options{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:12px 0;padding:12px;border-radius:12px;background:#F7F9FC}
-.export-options label{align-self:end;font-size:13px;font-weight:600}
-.export-options select{width:100%;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:14px var(--body)}
-.method-note{margin:10px 0 0;color:var(--muted);font-size:13px}
 .cover-tool{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 .cover-tool h2{margin:0;font-size:18px}
 .cover-tool p,.cover-tool label{display:block;margin:5px 0 10px;color:var(--muted);font-size:14px}
