@@ -3,9 +3,9 @@ import { applyReferenceAacTail, normalizeMp4ForMobileUpload, prepareAppleMobileF
 // v4: الوضع المرجعي صار الأساسي لأنه اللي أعطى أفضل جودة في تجارب الرفع.
 // الوضع العادي باقي للمقارنة فقط عبر studio.html?mode=normal
 const referenceMode = new URLSearchParams(location.search).get('mode') !== 'normal';
-const input = $('#video-file'), dropzone = $('#dropzone'), fileCard = $('#file-card'), preview = $('#file-preview'), maxNote = $('#max-note');
-const prepare = $('#prepare'), error = $('#error'), progress = $('#progress'), title = $('#progress-title'), detail = $('#progress-detail'), fill = $('#bar-fill'), download = $('#download'), uploadGuide = $('#upload-guide'), cancel = $('#cancel');
-let file, previewUrl, resultUrl, ffmpeg, engineReady, packerReady;
+const input = $('#video-file'), dropzone = $('#dropzone'), fileCard = $('#file-card'), preview = $('#file-preview'), imagePreview = $('#image-preview'), maxNote = $('#max-note');
+const prepare = $('#prepare'), error = $('#error'), progress = $('#progress'), title = $('#progress-title'), detail = $('#progress-detail'), fill = $('#bar-fill'), download = $('#download'), uploadGuide = $('#upload-guide'), imageUploadGuide = $('#image-upload-guide'), cancel = $('#cancel');
+let file, fileKind, previewUrl, resultUrl, ffmpeg, engineReady, packerReady;
 // v2: حالة التشغيل والإلغاء
 let busy = false, cancelled = false, cancelRun = null, engineGeneration = 0;
 const PREPARE_LABEL = 'جهّز الملف';
@@ -68,6 +68,18 @@ const setStep = current => document.querySelectorAll('[data-step]').forEach(item
 const showError = message => { error.textContent = message; error.hidden = false; prepare.disabled = true; setStep(1); };
 const clearError = () => { error.hidden = true; };
 const isMp4OrMov = f => /\.(mp4|mov|m4v)$/i.test(f.name || '');
+function getImageFormat(f) {
+  const extension = (f.name.match(/\.([^.]+)$/)?.[1] || '').toLowerCase();
+  const formats = {
+    jpg: { extension: 'jpg', mime: 'image/jpeg' },
+    jpeg: { extension: 'jpeg', mime: 'image/jpeg' },
+    png: { extension: 'png', mime: 'image/png' },
+    webp: { extension: 'webp', mime: 'image/webp' },
+  };
+  const byExtension = formats[extension];
+  if (extension) return byExtension && (!f.type || f.type === byExtension.mime) ? byExtension : null;
+  return Object.values(formats).find(format => format.mime === f.type) || null;
+}
 const isCancel = cause => cancelled || cause?.message === CANCELLED;
 const setProgress = (heading, message, percent) => {
   title.textContent = heading;
@@ -99,6 +111,10 @@ preview.addEventListener('loadedmetadata', () => {
   const duration = Number.isFinite(preview.duration) ? `، ${timeLabel(preview.duration)}` : '';
   $('#file-info').textContent = `${mb(file.size)}${dimensions}${duration} — تُقرأ التفاصيل على جهازك`;
 });
+imagePreview.addEventListener('load', () => {
+  if (!file || fileKind !== 'image' || imagePreview.src !== previewUrl) return;
+  $('#file-info').textContent = `${mb(file.size)}، ${imagePreview.naturalWidth}×${imagePreview.naturalHeight} — الصورة الأصلية`;
+});
 $('#photos-continue').addEventListener('click', () => {
   if (!file || busy) return;
   photosNote.hidden = true; maxNote.hidden = false; prepare.disabled = false; setStep(2);
@@ -107,13 +123,26 @@ $('#photos-continue').addEventListener('click', () => {
 function selectFile(next) {
   if (!next || busy) return;
   if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = undefined; }
-  preview.removeAttribute('src'); preview.load();
-  clearError(); photosNote.hidden = true; file = undefined;
-  prepare.disabled = true; prepare.textContent = PREPARE_LABEL; fileCard.hidden = true; maxNote.hidden = true; download.hidden = true; uploadGuide.hidden = true; progress.hidden = true; setStep(1);
-  if (!isMp4OrMov(next)) return showError('هذا الملف مو فيديو MP4 أو MOV. اختر الفيديو الأصلي من تطبيق «الملفات».');
+  preview.removeAttribute('src'); preview.load(); imagePreview.removeAttribute('src'); imagePreview.hidden = true; preview.hidden = false;
+  clearError(); photosNote.hidden = true; file = undefined; fileKind = undefined;
+  prepare.disabled = true; prepare.textContent = PREPARE_LABEL; fileCard.hidden = true; maxNote.hidden = true; download.hidden = true; uploadGuide.hidden = true; imageUploadGuide.hidden = true; progress.hidden = true; setStep(1);
+  const imageFormat = isMp4OrMov(next) ? null : getImageFormat(next);
+  if (!isMp4OrMov(next) && !imageFormat) return showError('هذا الملف غير مدعوم. اختر فيديو MP4 أو MOV، أو صورة JPG أو PNG أو WebP.');
   // v24: حد الحجم صار وقت التجهيز، لأن فيديو الآيفون الأصلي يتجهز الحين بدون ما ينقرى كامل في الذاكرة.
-  file = next; previewUrl = URL.createObjectURL(next); preview.src = previewUrl; $('#file-name').textContent = next.name; $('#file-info').textContent = `الحجم ${mb(next.size)}، ونفحصه على جهازك قبل التجهيز`;
+  file = next; fileKind = imageFormat ? 'image' : 'video'; previewUrl = URL.createObjectURL(next); $('#file-name').textContent = next.name; $('#file-info').textContent = `الحجم ${mb(next.size)}، ونفحصه على جهازك قبل التجهيز`;
+  if (imageFormat) {
+    preview.hidden = true; imagePreview.hidden = false; imagePreview.src = previewUrl;
+    prepare.textContent = 'جهّز الصورة';
+    maxNote.querySelector('b').textContent = 'قبل تجهيز الصورة';
+    maxNote.querySelector('span').textContent = 'نحتفظ بالصورة الأصلية كما هي، بدون ضغط أو تغيير. المعالجة كلها داخل جهازك.';
+  } else {
+    preview.src = previewUrl;
+    prepare.textContent = PREPARE_LABEL;
+    maxNote.querySelector('b').textContent = 'قبل التجهيز';
+    maxNote.querySelector('span').textContent = 'نفحص الفيديو، ثم ننسخ الصورة والإطارات كما هي داخل ملف جاهز للرفع. ما فيه ضغط ولا تصغير. وبعض مشغلات الجوال ما تشغّل صوت الملف الجاهز قبل الرفع، وهذا متوقع.';
+  }
   fileCard.hidden = false;
+  if (imageFormat) { maxNote.hidden = false; prepare.disabled = false; setStep(2); return; }
   if (looksPhotosCopy(next)) { photosNote.hidden = false; return; }
   maxNote.hidden = false; prepare.disabled = false; setStep(2);
 }
@@ -239,13 +268,13 @@ function offerResult(bytes, message, options = {}) {
   const output = bytes instanceof Blob ? bytes : new Blob([bytes], { type: mime });
   resultUrl = URL.createObjectURL(output);
   download.href = resultUrl;
-  const baseName = file.name.replace(/\.(mov|mp4|m4v)$/i, '');
+  const baseName = file.name.replace(/\.[^.]+$/, '');
   const suffix = options.suffix ?? (referenceMode ? '-barhoum-reference' : '-barhoum-max');
   download.download = `${baseName}${suffix}.${extension}`;
   title.textContent = 'الملف جاهز';
   detail.textContent = message;
   fill.style.width = '100%';
-  download.hidden = false; uploadGuide.hidden = false; prepare.disabled = false; prepare.textContent = PREPARE_LABEL; setStep(3);
+  download.hidden = false; uploadGuide.hidden = fileKind === 'image'; imageUploadGuide.hidden = fileKind !== 'image'; prepare.disabled = false; prepare.textContent = fileKind === 'image' ? 'جهّز الصورة' : PREPARE_LABEL; setStep(3);
   // بعد آخر مقطع مجاني ما نفتح نافذة الكود فوق زر الحفظ؛ تنفتح في المرة الجاية.
 }
 
@@ -274,8 +303,18 @@ prepare.addEventListener('click', async () => {
   cancelSignal.catch(() => {});
   const step = promise => Promise.race([promise, cancelSignal]);
   try {
-    clearError(); progress.hidden = false; prepare.disabled = true; download.hidden = true; uploadGuide.hidden = true; fill.style.width = '4%';
+    clearError(); progress.hidden = false; prepare.disabled = true; download.hidden = true; uploadGuide.hidden = true; imageUploadGuide.hidden = true; fill.style.width = '4%';
     cancel.hidden = false; cancel.disabled = false;
+    if (fileKind === 'image') {
+      const format = getImageFormat(file);
+      if (!format) throw new Error('اختر صورة JPG أو PNG أو WebP.');
+      setProgress('جاري تجهيز الصورة…', 'نحافظ على الصورة الأصلية بدون ضغط أو إعادة ترميز.', 80);
+      const originalImage = new Blob([file], { type: format.mime });
+      offerResult(originalImage, 'الصورة جاهزة. تم الحفاظ على الملف الأصلي بدون ضغط؛ احفظها ثم ارفعها من جهازك.', {
+        extension: format.extension, mime: format.mime, suffix: '-barhoum',
+      });
+      return;
+    }
     const directMessage = referenceMode ? 'الصورة والإطارات بقيت مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح. وإذا ما اشتغل الصوت في معاينة الجوال، هذا متوقع ويشتغل بعد الرفع.' : 'الصورة والإطارات والصوت بقيت مثل الأصل. احفظ الملف، ثم ارفعه من المتصفح.';
     // v24: فيديو الآيفون الأصلي يتجهز بدون تحميله كامل في الذاكرة. نفس الناتج
     // بالضبط، بس الملفات الكبيرة ما عادت تفشل على الجوال.
