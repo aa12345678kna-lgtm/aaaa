@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#F4F6F9">
-  <meta name="description" content="استوديو برهوم: تجهيز فيديوهاتك وصورك على جهازك قبل الرفع، بدون ضغط للصورة.">
-  <title>استوديو برهوم — تجهيز الفيديو والصور</title>
+  <meta name="description" content="استوديو برهوم: تجهيز فيديو الكاميرا على جوالك قبل الرفع إلى TikTok.">
+  <title>استوديو برهوم — تجهيز الفيديو</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap">
@@ -25,8 +25,8 @@
     </header>
 
     <main>
-      <h1 class="page-title">جهّز فيديوك أو صورتك</h1>
-      <p class="lead page-lead">اختر الملف الأصلي، ونجهّزه على جهازك بدون ضغط أو تغيير للصورة.</p>
+      <h1 class="page-title">جهّز مقطعك للرفع</h1>
+      <p class="lead page-lead">اختر فيديو الكاميرا الأصلي، ونجهّزه على جهازك بدون ضغط.</p>
 
       <section class="panel" aria-live="polite">
         <ol class="stepbar" aria-label="مراحل التجهيز">
@@ -34,18 +34,17 @@
           <li data-step="2">تجهيز</li>
           <li data-step="3">حفظ</li>
         </ol>
-        <p class="hint">على الآيفون اختر الفيديو أو الصورة الأصلية من «الملفات». إذا كان الفيديو في الصور: مشاركة ثم «حفظ في الملفات». <a href='../guide/#pick'>الشرح بالرسم</a></p>
+        <p class="hint">على الآيفون اختر الفيديو من «الملفات». إذا كان في الصور: مشاركة ثم «حفظ في الملفات». <a href='../guide/#pick'>الشرح بالرسم</a></p>
 
         <label id="dropzone" class="drop focus" for="video-file">
-          <input id="video-file" type="file" accept="video/*,.mov,.mp4,.m4v,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
+          <input id="video-file" type="file" accept="video/*,.mov,.mp4,.m4v">
           <svg class="icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 26V8M12 15l8-8 8 8"/><path d="M8 24v6a3 3 0 0 0 3 3h18a3 3 0 0 0 3-3v-6"/></svg>
-          <b>اختر فيديو أو صورة أصلية</b>
-          <small>فيديو الكاميرا أو صورة JPG / PNG / WebP</small>
+          <b>اختر الفيديو الأصلي</b>
+          <small>من الكاميرا، مو نسخة واتساب أو تيك توك</small>
         </label>
 
         <div id="file-card" class="file-card" hidden>
           <video id="file-preview" class="file-preview" muted playsinline preload="auto" aria-label="معاينة الفيديو المختار"></video>
-          <img id="image-preview" class="file-preview" alt="معاينة الصورة المختارة" hidden>
           <div><b id="file-name"></b><small id="file-info"></small></div>
           <button id="change-file" type="button">تغيير</button>
         </div>
@@ -79,11 +78,6 @@
           </div>
         </div>
 
-        <div id="image-upload-guide" class="after" hidden>
-          <b>بعد الحفظ، استخدم الصورة عند النشر</b>
-          <p>الصورة المحفوظة هي نفس ملفك الأصلي بدون ضغط. اختَر النسخة التي حفظتها من «الملفات» أو «التنزيلات» عند رفع الصور.</p>
-        </div>
-
         <details class="specs">
           <summary>أي فيديو يناسب؟</summary>
           <ul>
@@ -96,12 +90,12 @@
         </details>
       </section>
 
-      <p class="fine below">التجهيز كله داخل متصفحك؛ الفيديو والصورة ما ينرسلون لأي خادم. تيك توك قد يعالج الملف بعد الرفع، فما نقدر نضمن الجودة اللي يعرضها.</p>
+      <p class="fine below">المعالجة كلها داخل متصفحك، والفيديو ما يُرسل لأي خادم. تيك توك يعالج المقطع بعد الرفع، فما نقدر نضمن الجودة اللي يعرضها.</p>
     </main>
 <footer class="foot">
       برهوم أداة مستقلة، وما لها علاقة بشركة TikTok.
     </footer>
   </div>
-  <script type="module" src="../studio.js?v=50"></script>
+  <script type="module" src="../studio.js?v=49"></script>
 </body>
 </html>
